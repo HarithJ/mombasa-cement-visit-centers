@@ -6,8 +6,23 @@
 // Loaded synchronously in <head> so the page never flashes before the film covers it.
 (() => {
   const root = document.documentElement;
+  // A visitor who just switched language (at the end of the film, or from the header menu in language-menu.js) has
+  // seen the film: that page skips it. The flag is per tab and read once, so a reload or a shared link plays the film.
+  // It holds the address it was set for, so it never skips some other page. Without storage the film plays again.
+  const skip = 'brand-film-skip';
+  let skipped = false;
+  try {
+    skipped = sessionStorage.getItem(skip) === location.pathname + location.search;
+    sessionStorage.removeItem(skip);
+  } catch {}
+  if (skipped) {
+    document.addEventListener('DOMContentLoaded', () => document.querySelector('#brand-intro')?.remove());
+    return;
+  }
   root.classList.add('brand-intro-active');
   const remembered = 'brand-film-language';
+  // Set (per tab) once this tab has shown the film, so later pages suggest the page language.
+  const shown = 'brand-film-shown';
   document.addEventListener('DOMContentLoaded', () => {
     const intro = document.querySelector('#brand-intro');
     if (!intro) { root.classList.remove('brand-intro-active'); return; }
@@ -19,11 +34,21 @@
     // The site language's text from the server catalogue (see #site-text and src/Translator.php).
     const {text} = JSON.parse(document.querySelector('#site-text').textContent);
     const behind = [...document.body.children].filter(element => element !== intro);
-    let finished = false, started = false;
+    let finished = false, started = false, chosenLanguage = null;
     const finish = fade => {
       if (finished) return;
       finished = true;
       clearInterval(watchdog);
+      // A language other than the page's moves the visitor to this page in that language (when the site has it),
+      // whether the film ended or closed early. Switching at the click would reload and lose the sound.
+      const target = chosenLanguage && chosenLanguage.dataset.language !== root.lang && chosenLanguage.dataset.href;
+      if (target) {
+        const address = new URL(target, location.href);
+        try { sessionStorage.setItem(skip, address.pathname + address.search); } catch {}
+        video.pause();
+        location.assign(address.href + location.hash);
+        return;
+      }
       behind.forEach(element => { element.inert = false; });
       root.classList.remove('brand-intro-active');
       const remove = () => { video.pause(); video.removeAttribute('src'); video.load(); intro.remove(); };
@@ -36,11 +61,19 @@
       sound.classList.toggle('is-muted', video.muted);
       sound.setAttribute('aria-label', text[video.muted ? 'film.unmute' : 'film.mute']);
     };
-    // Suggest the language chosen last time, else the first of the browser's languages we have a dub in, else English.
+    // Suggest the page's own language: the address decides the site language, and the film should agree with it.
+    // Only the first English (unprefixed, default) page of a tab, where the visitor has not chosen a language yet,
+    // suggests the language chosen last time, else the first of the browser's languages we have a dub in.
     const byCode = code => choices.find(choice => choice.dataset.language === code);
-    let stored = null;
-    try { stored = localStorage.getItem(remembered); } catch {}
-    const suggested = byCode(stored) || navigator.languages.map(tag => byCode(tag.toLowerCase().split('-')[0])).find(Boolean) || choices[0];
+    const page = byCode(root.lang) || choices[0];
+    let stored = null, firstPage = true;
+    try {
+      stored = localStorage.getItem(remembered);
+      firstPage = !sessionStorage.getItem(shown);
+      sessionStorage.setItem(shown, '1');
+    } catch {}
+    const suggested = root.lang !== 'en' || !firstPage ? page
+      : byCode(stored) || navigator.languages.map(tag => byCode(tag.toLowerCase().split('-')[0])).find(Boolean) || page;
     suggested.classList.add('is-suggested');
     const showChoices = () => {
       started = false;
@@ -70,6 +103,7 @@
       choices.forEach(other => other.classList.toggle('is-suggested', other === choice));
       try { localStorage.setItem(remembered, choice.dataset.language); } catch {}
       chosen = choice.dataset.src;
+      chosenLanguage = choice;
       if (preloadFailed) { preloadFailed = false; video.src = `${chosen}?retry=0`; }
       else if (!video.getAttribute('src').startsWith(chosen)) video.src = chosen;
       // The click is a user gesture, so the film can play with sound.

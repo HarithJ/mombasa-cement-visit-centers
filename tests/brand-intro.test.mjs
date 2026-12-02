@@ -18,9 +18,9 @@ const holdFilm=page=>page.route('**/test-films/**',()=>{});
 const waitFor=async address=>{for(let i=0;i<40;i++){try{await fetch(address);return;}catch{}await new Promise(r=>setTimeout(r,100));}};
 // Like a real browser: refuse sound until the visitor has interacted with the page.
 const soundPolicy=()=>{const play=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){if(!this.muted&&!navigator.userActivation.isActive)return Promise.reject(new DOMException('blocked','NotAllowedError'));play.call(this).catch(()=>{});return Promise.resolve();};};
-const open=async(options={},init=soundPolicy)=>{
+const open=async(options={},init=soundPolicy,address=url)=>{
  const context=await browser.newContext(options);const page=await context.newPage();page.setDefaultTimeout(6000);
- if(init)await page.addInitScript(init);await holdFilm(page);await page.goto(url);
+ if(init)await page.addInitScript(init);await holdFilm(page);await page.goto(address);
  await page.locator('#brand-intro').waitFor({state:'visible'});
  return {context,page};
 };
@@ -69,16 +69,92 @@ try {
  assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('brand-intro-active')),false);
  console.log('PASS the chosen dub plays with sound in a browser that refuses sound before a click, cannot be skipped, and fades into the page');
 
+ // Kiswahili has no site version yet, so the visitor stays on the English page.
+ assert.equal(page.url(),url,'a dub without a site version leaves the visitor on the page');
  await page.reload();
  await intro.waitFor({state:'visible'});
- assert.equal(await suggested(page),'Kiswahili','the language chosen last time is suggested');
- assert.ok(await video.evaluate((v,films)=>v.src===`${films}/brand-video-sw-v1.mp4`,films));
+ assert.equal(await suggested(page),'English','after the first page, the prompt suggests the page language, not the last choice');
+ assert.ok(await video.evaluate((v,films)=>v.src===`${films}/brand-video-en-v1.mp4`,films));
  await page.keyboard.press('Escape');
  await page.waitForTimeout(300);
  assert.ok(await intro.isVisible()&&await page.locator('main').evaluate(m=>m.inert),'having watched it, the visitor still cannot skip it after a reload');
+ // A new tab is a new first page: the remembered choice picks the suggestion there.
+ const tab=await context.newPage();await tab.addInitScript(soundPolicy);await holdFilm(tab);await tab.goto(url);
+ await tab.locator('#brand-intro').waitFor({state:'visible'});
+ assert.equal(await suggested(tab),'Kiswahili','on the first English page of a tab, the language chosen last time is suggested');
+ await tab.close();
  assert.deepEqual(errors,[]);
- console.log('PASS the film asks again on reload, suggesting the language chosen last time');
+ console.log('PASS the film asks again on reload; the last choice is only suggested on the first page of a tab');
  await context.close();
+
+ // The address decides the language: on /fr/ the prompt suggests French whatever the browser or the last choice.
+ const french=await open({locale:'en-US'},soundPolicy,`${url}fr/`);
+ await french.page.evaluate(()=>localStorage.setItem('brand-film-language','sw'));
+ await french.page.reload();await french.page.locator('#brand-intro').waitFor({state:'visible'});
+ assert.equal(await suggested(french.page),'Français','the French page suggests the French film');
+ await french.context.close();
+ const frenchFirst=await open({locale:'de-DE'},soundPolicy,`${url}fr/`);
+ assert.equal(await suggested(frenchFirst.page),'Français','a French page opened first suggests French, not the browser language');
+ await frenchFirst.context.close();
+ console.log('PASS the prompt suggests the language of the page being viewed');
+ // Choosing another language plays its dub here, with sound, then moves to the same page in that language,
+ // which skips the film. filmShown records whether the film ever covered a page, even for a moment before it painted.
+ const watchFilm=()=>{window.filmShown=false;const add=DOMTokenList.prototype.add;DOMTokenList.prototype.add=function(...names){if(names.includes('brand-intro-active'))window.filmShown=true;return add.apply(this,names);};};
+ const filmShown=page=>page.evaluate(()=>window.filmShown);
+ const end=page=>page.locator('#brand-intro video').evaluate(v=>v.dispatchEvent(new Event('ended')));
+ const switcher=await open({locale:'en-US'},soundPolicy,`${url}?ref=film`);
+ const sp=switcher.page;await sp.addInitScript(watchFilm);
+ await sp.getByRole('button',{name:'Français'}).click();
+ assert.ok(await sp.locator('#brand-intro video').evaluate((v,films)=>v.src===`${films}/brand-video-fr-v1.mp4`&&!v.muted&&!v.paused,films),'the French dub plays with sound on the English page');
+ assert.equal(sp.url(),`${url}?ref=film`,'the page stays put while the film plays');
+ await Promise.all([sp.waitForURL(`${url}fr/?ref=film`),end(sp)]);
+ await sp.waitForLoadState('domcontentloaded');
+ assert.equal(await filmShown(sp),false,'the French page skips the film, before it ever covers the page');
+ assert.equal(await sp.locator('#brand-intro').isVisible(),false);
+ assert.equal(await sp.locator('main').evaluate(m=>m.inert),false,'the French page is usable straight away');
+ assert.equal(await sp.evaluate(()=>document.documentElement.lang),'fr');
+ await sp.reload();await sp.locator('#brand-intro').waitFor({state:'visible'});
+ assert.ok(await filmShown(sp),'reloading the French page plays the film again');
+ assert.equal(await suggested(sp),'Français');
+ // Back to English from the French page's prompt.
+ await sp.getByRole('button',{name:'English'}).click();
+ await Promise.all([sp.waitForURL(`${url}?ref=film`),end(sp)]);
+ await sp.waitForLoadState('domcontentloaded');
+ assert.equal(await filmShown(sp),false,'the English page skips the film after switching from French');
+ await switcher.context.close();
+ const shared=await open({},soundPolicy,`${url}fr/?ref=film`);
+ assert.ok(await shared.page.locator('#brand-intro').isVisible(),'the switched-to address, shared, still plays the film');
+ // The page's own language plays the film and stays on the page.
+ await shared.page.getByRole('button',{name:'Français'}).click();
+ await end(shared.page);
+ await shared.page.locator('#brand-intro').waitFor({state:'detached'});
+ assert.equal(shared.page.url(),`${url}fr/?ref=film`,'choosing the page language stays on the page');
+ await shared.context.close();
+ console.log('PASS choosing another language plays its film with sound, then lands on that language without a second film');
+
+ // If storage is unavailable, the switch still happens and the film simply plays once more.
+ const noStorage=()=>{for(const name of ['localStorage','sessionStorage'])Object.defineProperty(window,name,{get(){throw new DOMException('denied','SecurityError');}});};
+ const locked=await open({},noStorage,url);
+ const lockedErrors=[];locked.page.on('pageerror',e=>lockedErrors.push(e.message));
+ await locked.page.getByRole('button',{name:'Français'}).click();
+ await Promise.all([locked.page.waitForURL(`${url}fr/`),end(locked.page)]);
+ await locked.page.locator('#brand-intro').waitFor({state:'visible'});
+ assert.deepEqual(lockedErrors,[],'no storage does not break the page');
+ await locked.context.close();
+ console.log('PASS without storage the site still switches language, and the film plays once more');
+
+ // The header menu sets the same flag: switching from it never plays the film on the destination.
+ const menu=await open({},soundPolicy,url);
+ await end(menu.page);await menu.page.locator('#brand-intro').waitFor({state:'detached'});
+ await menu.page.addInitScript(watchFilm);
+ await menu.page.locator('.language-menu summary').click();
+ await Promise.all([menu.page.waitForURL(`${url}fr/`),menu.page.locator('.language-menu a[data-site-language=fr]').click()]);
+ await menu.page.waitForLoadState('domcontentloaded');
+ assert.equal(await filmShown(menu.page),false,'switching from the header menu skips the film');
+ await menu.page.reload();await menu.page.locator('#brand-intro').waitFor({state:'visible'});
+ assert.ok(await filmShown(menu.page),'reloading after a menu switch plays the film');
+ await menu.context.close();
+ console.log('PASS switching from the header menu does not play the film on the destination page');
 
  const hindi=await open({locale:'hi-IN'});
  assert.equal(await suggested(hindi.page),'हिन्दी','a Hindi browser is offered the Hindi film');
@@ -144,6 +220,15 @@ try {
  assert.ok(warnings.some(w=>w.startsWith('[brand film] could not load')),'each failure is logged with its reason');
  console.log('PASS a film that still fails after two retries does not trap the visitor');
  await broken.close();
+ // A film that closes early because it cannot play still moves to the chosen language.
+ const brokenSwitch=await browser.newContext();const bsPage=await brokenSwitch.newPage();bsPage.setDefaultTimeout(6000);
+ await bsPage.addInitScript(soundPolicy);await bsPage.route('**/test-films/**',route=>route.abort());
+ await bsPage.goto(url);await bsPage.locator('#brand-intro').waitFor({state:'visible'});
+ await bsPage.getByRole('button',{name:'Français'}).click();
+ await bsPage.waitForURL(`${url}fr/`);await bsPage.waitForLoadState('domcontentloaded');
+ assert.equal(await bsPage.locator('#brand-intro').isVisible(),false,'the chosen language opens without the film after it failed to play');
+ await brokenSwitch.close();
+ console.log('PASS a film that cannot play still switches to the chosen language');
 
  // The film is for arriving visitors. A page that opens the booking dialog (the confirmation after a booking,
  // a form returned with errors, or a /?book= link) must not start it behind the dialog.

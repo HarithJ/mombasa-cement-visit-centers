@@ -62,6 +62,9 @@ $brandIntro = getenv('BRAND_INTRO_ENABLED') !== '0' && !$openForm && !$confirmat
 // The film is dubbed into several languages and served from Google Cloud Storage (see config/brand-video.php).
 $brandVideo = require __DIR__.'/../config/brand-video.php';
 $brandVideoBase = rtrim(getenv('BRAND_VIDEO_BASE_URL') ?: 'https://storage.googleapis.com/'.$brandVideo['bucket'].'/'.$brandVideo['folder'], '/');
+// A dub whose language has a site version links to this page in that language: the film moves there when it ends.
+$filmPages = [];
+foreach (SiteLanguage::offered() as $code) $filmPages[$code] = SiteLanguage::url($code, $sitePath === '/index.php' ? '/' : $sitePath, $_SERVER['QUERY_STRING'] ?? '');
 // Link previews (WhatsApp, social apps) need absolute URLs, so they use the canonical site URL when it is configured.
 require_once __DIR__.'/../src/SiteUrl.php';
 try { $siteUrl = SiteUrl::canonical(); } catch (RuntimeException) { $siteUrl = null; }
@@ -142,7 +145,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
             <div class="brand-intro-choose" role="group" aria-label="<?= t('film.choose_language') ?>">
                 <div class="brand-intro-languages">
 <?php foreach ($brandVideo['languages'] as $code => $language): ?>
-                    <button type="button" lang="<?= e($code) ?>" dir="auto" data-language="<?= e($code) ?>" data-src="<?= e($brandVideoBase.'/brand-video-'.$code.'-'.$brandVideo['version'].'.mp4') ?>"><?= e($language['label']) ?></button>
+                    <button type="button" lang="<?= e($code) ?>" dir="auto" data-language="<?= e($code) ?>"<?php if (isset($filmPages[$code])): ?> data-href="<?= e($filmPages[$code]) ?>"<?php endif; ?> data-src="<?= e($brandVideoBase.'/brand-video-'.$code.'-'.$brandVideo['version'].'.mp4') ?>"><?= e($language['label']) ?></button>
 <?php endforeach; ?>
                 </div>
             </div>
