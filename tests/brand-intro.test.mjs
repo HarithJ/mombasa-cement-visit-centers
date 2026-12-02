@@ -62,16 +62,13 @@ try {
  assert.ok(await page.locator('.brand-intro-player').evaluate(p=>p.getBoundingClientRect().width<innerWidth),'the film plays in a window, not full screen');
  await page.keyboard.press('Escape');
  assert.ok(await intro.isVisible(),'Escape does not skip a playing film');
- await video.evaluate(v=>v.dispatchEvent(new Event('ended')));
- assert.equal(await page.locator('main').evaluate(m=>m.inert),false,'the page is usable as soon as the film ends');
- assert.ok(await intro.evaluate(i=>i.classList.contains('is-leaving')),'the film fades into the page');
- await intro.waitFor({state:'detached'});
- assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('brand-intro-active')),false);
- console.log('PASS the chosen dub plays with sound in a browser that refuses sound before a click, cannot be skipped, and fades into the page');
+ // Kiswahili has a site version, so the film ends on the Kiswahili page (the switch itself is covered below).
+ await Promise.all([page.waitForURL(`${url}sw/`),video.evaluate(v=>v.dispatchEvent(new Event('ended')))]);
+ assert.equal(await page.evaluate(()=>document.documentElement.lang),'sw','the visitor lands on the Kiswahili page');
+ console.log('PASS the chosen dub plays with sound in a browser that refuses sound before a click, and cannot be skipped');
 
- // Kiswahili has no site version yet, so the visitor stays on the English page.
- assert.equal(page.url(),url,'a dub without a site version leaves the visitor on the page');
- await page.reload();
+ // Back on the English page, which is no longer the tab's first page.
+ await page.goto(url);
  await intro.waitFor({state:'visible'});
  assert.equal(await suggested(page),'English','after the first page, the prompt suggests the page language, not the last choice');
  assert.ok(await video.evaluate((v,films)=>v.src===`${films}/brand-video-en-v1.mp4`,films));
@@ -127,17 +124,23 @@ try {
  // The page's own language plays the film and stays on the page.
  await shared.page.getByRole('button',{name:'Français'}).click();
  await end(shared.page);
+ assert.equal(await shared.page.locator('main').evaluate(m=>m.inert),false,'the page is usable as soon as the film ends');
+ assert.ok(await shared.page.locator('#brand-intro').evaluate(i=>i.classList.contains('is-leaving')),'the film fades into the page');
  await shared.page.locator('#brand-intro').waitFor({state:'detached'});
+ assert.equal(await shared.page.evaluate(()=>document.documentElement.classList.contains('brand-intro-active')),false);
  assert.equal(shared.page.url(),`${url}fr/?ref=film`,'choosing the page language stays on the page');
  await shared.context.close();
  // Any offered language works the same way, not just English and French.
- const third=await open({},soundPolicy,`${url}fr/`);await third.page.addInitScript(watchFilm);
- await third.page.getByRole('button',{name:'العربية'}).click();
- assert.ok(await third.page.locator('#brand-intro video').evaluate((v,films)=>v.src===`${films}/brand-video-ar-v1.mp4`&&!v.muted,films),'the Arabic dub plays with sound on the French page');
- await Promise.all([third.page.waitForURL(`${url}ar/`),end(third.page)]);
- await third.page.waitForLoadState('domcontentloaded');
- assert.equal(await filmShown(third.page),false,'the Arabic page skips the film');
- await third.context.close();
+ for (const [name,code] of [['Deutsch','de'],['العربية','ar']]) {
+  const third=await open({},soundPolicy,`${url}fr/`);await third.page.addInitScript(watchFilm);
+  await third.page.getByRole('button',{name}).click();
+  assert.ok(await third.page.locator('#brand-intro video').evaluate((v,[films,code])=>v.src===`${films}/brand-video-${code}-v1.mp4`&&!v.muted,[films,code]),`the ${name} dub plays with sound on the French page`);
+  await Promise.all([third.page.waitForURL(`${url}${code}/`),end(third.page)]);
+  await third.page.waitForLoadState('domcontentloaded');
+  assert.equal(await filmShown(third.page),false,`the ${name} page skips the film`);
+  assert.equal(await third.page.evaluate(()=>document.documentElement.lang),code);
+  await third.context.close();
+ }
  console.log('PASS choosing another language plays its film with sound, then lands on that language without a second film');
 
  // If storage is unavailable, the switch still happens and the film simply plays once more.
