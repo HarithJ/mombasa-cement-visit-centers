@@ -205,7 +205,8 @@ document.querySelector('#gallery-next').addEventListener('click', () => showGall
 photoLightbox.addEventListener('keydown', event => {
   if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
     event.preventDefault();
-    showGalleryPhoto(openedPhoto + (event.key === 'ArrowRight' ? 1 : -1));
+    // The next photograph lies the way the page reads: to the left on a right-to-left page.
+    showGalleryPhoto(openedPhoto + (event.key === (document.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight') ? 1 : -1));
   }
 });
 photoLightbox.addEventListener('close', () => { document.body.style.overflow = ''; startPhotoCycle(); });
