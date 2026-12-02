@@ -99,6 +99,11 @@ try {
   }
   assert.equal(records().length, 3);
   console.log('PASS Galana Farm day visits are saved through the preselected form');
+  // A booking link opens a fresh form: no error box until something is wrong.
+  await page.goto('http://127.0.0.1:8091/?book=galana');
+  await page.locator('#booking-dialog[open]').waitFor();
+  assert.equal(await page.locator('#error-summary').isVisible(), false);
+  console.log('PASS a ?book= link opens the form without an empty error box');
   await page.goto('http://127.0.0.1:8091/'); await page.locator('[data-book="galana"]').click();
   const escapedName = '<img src=x onerror="window.injected=true">';
   await page.locator('#full-name').fill(escapedName); await page.locator('#phone').fill('0712 345 678'); await page.locator('#email').fill('visitor@example.com');

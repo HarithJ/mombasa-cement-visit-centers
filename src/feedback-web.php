@@ -1,8 +1,10 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/escape.php';
 require_once __DIR__.'/BookingStore.php';
 require_once __DIR__.'/Feedback.php';
 require_once __DIR__.'/SiteLanguage.php';
+require_once __DIR__.'/SiteUrl.php';
 require_once __DIR__.'/Translator.php';
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');

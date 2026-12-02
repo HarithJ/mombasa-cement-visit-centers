@@ -4,7 +4,7 @@ require_once __DIR__.'/BookingEmail.php';
 // The next-morning invitation, written in the booking's language (English when it has none or isn't offered).
 final class FeedbackEmail {
     public static function payload(array $booking, string $link): array {
-        $t = BookingEmail::visitorText($booking);
+        $t = Translator::forBooking($booking);
         $contacts = require __DIR__.'/../config/contacts.php';
         $destination = $contacts[$booking['destination']]['name'];
         $place = ['place' => $destination];

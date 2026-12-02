@@ -5,6 +5,8 @@ const serverState = JSON.parse(document.querySelector('#booking-state').textCont
 const siteText = JSON.parse(document.querySelector('#site-text').textContent);
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (match, name) => name in values ? String(values[name]) : match);
 const t = (key, values = {}) => fill(siteText.text[key], values);
+// plural() and dateLabel() repeat Translator::plural()/category() and Translator::date() in src/Translator.php, since
+// both the server (no-JS page, emails) and the browser write these: a change to one must be made to the other.
 const plural = (key, count, values = {}) => { const forms = siteText.text[key]; return fill(forms[new Intl.PluralRules(siteText.language).select(count)] ?? forms.other, { count, ...values }); };
 const dialog = document.querySelector('#booking-dialog');
 const form = document.querySelector('#booking-form');
@@ -129,7 +131,8 @@ if (serverState.openForm || serverState.confirmation) {
   if (serverState.confirmation) {
     const booking = serverState.confirmation;
     showConfirmation({ fullName: booking.full_name, organization: booking.organization || '', email: booking.email, location: booking.destination, visitDate: booking.visit_date, timeSlot: booking.booked_time, attendees: String(booking.attendees), transportRequested: booking.transport_requested ? 'on' : '', phone: booking.phone, overnight: booking.overnight ? 'on' : '' });
-  } else {
+  } else if (Object.keys(serverState.errors).length) {
+    // A form the server sent back with errors; a ?book= link opens a fresh form with nothing to report.
     const summary = document.querySelector('#error-summary'); summary.hidden = false;
     summary.textContent = Object.values(serverState.errors).join(' ');
     for (const [key, message] of Object.entries(serverState.errors)) {

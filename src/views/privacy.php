@@ -1,6 +1,4 @@
 <?php
-function privacyEscape(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-$e = 'privacyEscape';
 $assets = $assets ?? '/assets/';
 // The wording is the site language's privacy.* catalogue text (a legal text: translations await native review).
 $t = fn(string $key, array $values = []) => $siteText->html($key, $values);
@@ -12,15 +10,15 @@ try { $siteUrl = SiteUrl::canonical(); } catch (RuntimeException) { $siteUrl = '
 $address = fn(string $language) => $siteUrl.SiteLanguage::url($language, '/privacy');
 ?>
 <!doctype html>
-<html lang="<?= $e($siteLanguage) ?>" dir="<?= SiteLanguage::direction($siteLanguage) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title><?= $t('privacy.title') ?></title>
-<link rel="canonical" href="<?= $e($address($siteLanguage)) ?>">
+<html lang="<?= e($siteLanguage) ?>" dir="<?= SiteLanguage::direction($siteLanguage) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title><?= $t('privacy.title') ?></title>
+<link rel="canonical" href="<?= e($address($siteLanguage)) ?>">
 <?php foreach (SiteLanguage::offered() as $code): ?>
-<link rel="alternate" hreflang="<?= $e($code) ?>" href="<?= $e($address($code)) ?>">
+<link rel="alternate" hreflang="<?= e($code) ?>" href="<?= e($address($code)) ?>">
 <?php endforeach; ?>
-<link rel="alternate" hreflang="x-default" href="<?= $e($address('en')) ?>">
-<link rel="icon" href="<?= $e($assets) ?>nyumba-group.svg" type="image/svg+xml"><link rel="stylesheet" href="<?= $e($assets) ?>feedback.css"></head>
-<body data-version="<?= $e($uiVersion) ?>">
-<header class="feedback-header"><a href="<?= $e($home) ?>"><img src="<?= $e($assets) ?>nyumba-group.svg" alt="<?= $t('privacy.logo_alt') ?>" width="60" height="82"></a><span>VISIT GALANA<br><strong><?= $t('privacy.header') ?></strong></span></header>
+<link rel="alternate" hreflang="x-default" href="<?= e($address('en')) ?>">
+<link rel="icon" href="<?= e($assets) ?>nyumba-group.svg" type="image/svg+xml"><link rel="stylesheet" href="<?= e($assets) ?>feedback.css"><link rel="stylesheet" href="<?= e($assets) ?>language-menu.css"><script defer src="<?= e($assets) ?>language-menu.js"></script></head>
+<body data-version="<?= e($uiVersion) ?>">
+<header class="feedback-header"><a href="<?= e($home) ?>"><img src="<?= e($assets) ?>nyumba-group.svg" alt="<?= $t('privacy.logo_alt') ?>" width="60" height="82"></a><span>VISIT GALANA<br><strong><?= $t('privacy.header') ?></strong></span><?php require __DIR__.'/language-menu.php'; ?></header>
 <main class="privacy">
 <p class="eyebrow"><?= $t('privacy.eyebrow') ?></p>
 <h1><?= $t('privacy.heading') ?></h1>
@@ -77,5 +75,5 @@ $address = fn(string $language) => $siteUrl.SiteLanguage::url($language, '/priva
 <h2><?= $t('privacy.children.heading') ?></h2>
 <p><?= $t('privacy.children.text') ?></p>
 
-<p class="privacy-back"><a href="<?= $e($home) ?>"><?= $t('privacy.back') ?></a></p>
+<p class="privacy-back"><a href="<?= e($home) ?>"><?= $t('privacy.back') ?></a></p>
 </main><footer><?= $t('privacy.footer') ?></footer></body></html>

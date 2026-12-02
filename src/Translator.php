@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/escape.php';
+require_once __DIR__.'/SiteLanguage.php';
 // Visitor-facing text in one site language, read from lang/{language}.php (conventions in lang/en.php).
 // English is the source catalogue: a key another language lacks shows the English text, never the key.
 final class Translator {
@@ -12,6 +14,13 @@ final class Translator {
         $this->directory = $directory ?? __DIR__.'/../lang';
     }
 
+    // The visitor's text for a booking (emails, SMS, feedback invitation): its booking language, or English when
+    // the booking has none or its language is no longer offered.
+    public static function forBooking(array $booking): self {
+        $language = $booking['language'] ?? 'en';
+        return new self(in_array($language, SiteLanguage::offered(), true) ? $language : 'en');
+    }
+
     // Plain text with {placeholders} filled; escape it on output like any other value.
     public function text(string $key, array $values = []): string {
         return self::fill($this->entry($key), $values);
@@ -20,8 +29,8 @@ final class Translator {
     // Text ready for a page or an attribute. Only keys ending in _html may carry markup (written by us in the
     // catalogue); everything else, and every filled value, is escaped.
     public function html(string $key, array $values = []): string {
-        if (!str_ends_with($key, '_html')) return self::escape($this->text($key, $values));
-        return self::fill($this->entry($key), array_map(fn($value) => self::escape((string)$value), $values));
+        if (!str_ends_with($key, '_html')) return e($this->text($key, $values));
+        return self::fill($this->entry($key), array_map(fn($value) => e((string)$value), $values));
     }
 
     // A plural entry is ['one' => '{count} person', 'other' => '{count} people'], using the CLDR category names
@@ -90,7 +99,8 @@ final class Translator {
         return array_values(array_unique(array_merge($matches[0], is_array($entry) ? ['{count}'] : [])));
     }
 
-    // Integer plural categories for the site languages (CLDR rules, whole numbers only).
+    // Integer plural categories for the site languages (CLDR rules, whole numbers only). public/assets/app.js repeats
+    // plural() (with Intl.PluralRules) and date() for the browser; the two must agree, so change both together.
     private static function category(string $language, int $count): string {
         return match ($language) {
             'zh' => 'other',
@@ -103,8 +113,6 @@ final class Translator {
         };
     }
 
-    private static function escape(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
-
     private function entry(string $key): mixed {
         return $this->catalogue($this->language)[$key] ?? $this->catalogue('en')[$key]
             ?? throw new LogicException("No English text for $key");
@@ -115,7 +123,9 @@ final class Translator {
         return $this->loaded[$language] ??= is_file($path) ? require $path : [];
     }
 
-    private static function fill(string $text, array $values): string {
+    // $text with each {name} replaced by $values['name'] (public for English text kept outside the catalogue,
+    // such as the staff SMS).
+    public static function fill(string $text, array $values): string {
         $pairs = [];
         foreach ($values as $name => $value) $pairs['{'.$name.'}'] = (string)$value;
         return strtr($text, $pairs);

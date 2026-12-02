@@ -12,7 +12,7 @@ final class BookingEmail {
     public static function configured(): bool { return getenv('BOOKING_EMAIL_ENABLED') === '1'; }
 
     public static function visitorPayload(array $booking): array {
-        $t = self::visitorText($booking);
+        $t = Translator::forBooking($booking);
         $facts = self::facts($booking, $t);
         $ref = ['reference' => $booking['reference']];
         $content = [
@@ -64,7 +64,7 @@ final class BookingEmail {
     // The visitor's email after a decision. A rejection names the decider as the contact and never gives the reason.
     // $changed: the booking was decided before, so this reverses an earlier decision.
     public static function decisionVisitorPayload(array $booking, array $decider, string $decision, bool $changed): array {
-        $t = self::visitorText($booking);
+        $t = Translator::forBooking($booking);
         $facts = self::facts($booking, $t);
         $ref = ['reference' => $booking['reference']];
         $visit = ['visit' => $facts['visit']];
@@ -117,12 +117,6 @@ final class BookingEmail {
             'footer' => 'Please keep your booking reference: '.$booking['reference'],
         ];
         return self::payload([$recipient['email']], $by.': visit on '.$facts['date'].' — '.$booking['reference'], $content);
-    }
-
-    // The visitor's text in the booking's language. A stored language with no catalogue reads as English.
-    public static function visitorText(array $booking): Translator {
-        $language = $booking['language'] ?? 'en';
-        return new Translator(in_array($language, SiteLanguage::offered(), true) ? $language : 'en');
     }
 
     // The visit's place, date, time and detail rows, worded by $t: the booking's language for the visitor,

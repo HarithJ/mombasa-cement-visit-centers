@@ -9,16 +9,18 @@ return [
     'bucket' => 'visit-galana-media',
     'folder' => 'brand-video',
     'version' => 'v1',
-    // Shown in this order on the language prompt, each in its own language.
+    // The film's dubs and the site's languages, in this order on the language prompt and the header menu. Read
+    // through src/SiteLanguage.php: 'label' is the language's own name (prompt, menu), 'english' its name for staff
+    // (admin, staff emails and SMS), 'direction' which way its text runs (the pages' and emails' dir).
     'languages' => [
-        'en' => ['label' => 'English', 'master' => 'brand-video-english.mp4'],
-        'sw' => ['label' => 'Kiswahili', 'master' => 'brand-video_swahili.mp4'],
-        'fr' => ['label' => 'Français', 'master' => 'brand-video-french.mp4'],
-        'es' => ['label' => 'Español', 'master' => 'brand-video-spanish.mp4'],
-        'de' => ['label' => 'Deutsch', 'master' => 'brand-video-german.mp4'],
-        'it' => ['label' => 'Italiano', 'master' => 'brand-video-italian.mp4'],
-        'ar' => ['label' => 'العربية', 'master' => 'brand-video-arabic.mp4'],
-        'hi' => ['label' => 'हिन्दी', 'master' => 'brand-video_hindi.mp4'],
-        'zh' => ['label' => '中文', 'master' => 'brand-video_chinese.mp4'],
+        'en' => ['label' => 'English', 'english' => 'English', 'direction' => 'ltr', 'master' => 'brand-video-english.mp4'],
+        'sw' => ['label' => 'Kiswahili', 'english' => 'Swahili', 'direction' => 'ltr', 'master' => 'brand-video_swahili.mp4'],
+        'fr' => ['label' => 'Français', 'english' => 'French', 'direction' => 'ltr', 'master' => 'brand-video-french.mp4'],
+        'es' => ['label' => 'Español', 'english' => 'Spanish', 'direction' => 'ltr', 'master' => 'brand-video-spanish.mp4'],
+        'de' => ['label' => 'Deutsch', 'english' => 'German', 'direction' => 'ltr', 'master' => 'brand-video-german.mp4'],
+        'it' => ['label' => 'Italiano', 'english' => 'Italian', 'direction' => 'ltr', 'master' => 'brand-video-italian.mp4'],
+        'ar' => ['label' => 'العربية', 'english' => 'Arabic', 'direction' => 'rtl', 'master' => 'brand-video-arabic.mp4'],
+        'hi' => ['label' => 'हिन्दी', 'english' => 'Hindi', 'direction' => 'ltr', 'master' => 'brand-video_hindi.mp4'],
+        'zh' => ['label' => '中文', 'english' => 'Chinese', 'direction' => 'ltr', 'master' => 'brand-video_chinese.mp4'],
     ],
 ];

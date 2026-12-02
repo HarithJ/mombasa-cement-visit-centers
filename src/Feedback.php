@@ -15,7 +15,7 @@ final class Feedback {
         $due = (new DateTimeImmutable($booking['overnight'] ? $booking['departure_date'] : $booking['visit_date'], new DateTimeZone('Africa/Nairobi')))->modify('+1 day')->setTime((int)$hour, 0)->getTimestamp();
         $token = bin2hex(random_bytes(32));
         // The link opens the form under the booking language's address (/fr/feedback), the language its email is in.
-        $language = BookingEmail::visitorText($booking)->language;
+        $language = Translator::forBooking($booking)->language;
         $link = $site.SiteLanguage::url($language, rtrim($basePath, '/').'/feedback', 'token='.$token);
         $payload = FeedbackEmail::payload($booking, $link);
         $db->prepare('INSERT INTO feedback_invitations(booking_id, token_hash, version) VALUES (?, ?, ?)')->execute([$booking['id'], hash('sha256', $token), $version]);

@@ -4,7 +4,7 @@ require_once __DIR__.'/BookingEmail.php';
 require_once __DIR__.'/PhoneNumber.php';
 require_once __DIR__.'/UserStore.php';
 require_once __DIR__.'/VisitScenario.php';
-// Visitor SMS are written in the booking's language (as the emails, BookingEmail::visitorText); the staff SMS stays
+// Visitor SMS are written in the booking's language (as the emails, Translator::forBooking); the staff SMS stays
 // English and says the visitor's language when it isn't English.
 final class BookingSms {
     public static function enabled(): bool { return getenv('BOOKING_SMS_ENABLED') === '1'; }
@@ -19,16 +19,14 @@ final class BookingSms {
         ];
     }
     public static function visitorMessage(array $booking): string {
-        $t = BookingEmail::visitorText($booking);
+        $t = Translator::forBooking($booking);
         return $t->text('sms.received.'.VisitScenario::key($booking), self::values($booking, $t));
     }
     public static function adminMessage(array $booking): string {
         $language = $booking['language'] ?? 'en';
         $requests = (!empty($booking['transport_requested']) ? ', transport' : '').(!empty($booking['overnight']) ? ', overnight' : '')
             .($language === 'en' ? '' : ', books in '.SiteLanguage::englishName($language));
-        $values = [];
-        foreach (self::values($booking, new Translator('en')) + ['requests' => $requests] as $name => $value) $values['{'.$name.'}'] = $value;
-        return strtr('New visit request: {name}, {destination}, {date} at {time}, {people}{requests}. Awaiting confirmation; see your email to accept or reject. Ref {reference}.', $values);
+        return Translator::fill('New visit request: {name}, {destination}, {date} at {time}, {people}{requests}. Awaiting confirmation; see your email to accept or reject. Ref {reference}.', self::values($booking, new Translator('en')) + ['requests' => $requests]);
     }
     // The visitor's SMS, plus one to each of $admins (user rows) on the phone number on their account.
     public static function messagesFor(array $booking, array $admins): array {
@@ -40,7 +38,7 @@ final class BookingSms {
     // The visitor's SMS after a decision. A rejection gives the decider's contact details, never the reason.
     // $changed: this reverses an earlier decision.
     public static function decisionMessage(array $booking, array $decider, string $decision, bool $changed): string {
-        $t = BookingEmail::visitorText($booking);
+        $t = Translator::forBooking($booking);
         if ($decision === 'confirmed') return $t->text('sms.confirmed.'.VisitScenario::key($booking), self::values($booking, $t));
         return $t->text($changed ? 'sms.rejected_changed' : 'sms.rejected', self::values($booking, $t) + ['decider' => $decider['name'], 'decider_phone' => $decider['phone'], 'decider_email' => $decider['email']]);
     }

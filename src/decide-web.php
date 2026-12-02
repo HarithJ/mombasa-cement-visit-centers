@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/escape.php';
 // The pages behind the Accept/Reject buttons in the team email. Opening a link (GET) only shows the
 // booking; the decision is made by the POSTed form, as the link's user, through BookingDecisions.
 require_once __DIR__.'/BookingDecisions.php';

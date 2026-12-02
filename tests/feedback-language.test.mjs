@@ -45,6 +45,14 @@ try {
   const token = new URL(url).searchParams.get('token');
   assert.equal(await page.locator('.language-menu a[data-site-language=en]').getAttribute('href'), '/feedback?token=' + token);
   assert.equal(await page.locator('.language-menu a[aria-current=page]').getAttribute('href'), '/fr/feedback?token=' + token);
+  // Like the homepage and privacy notice, the form names its language versions (absolute, as BOOKING_SITE_URL is
+  // set), at the bare /feedback address: the private token never goes into a canonical or hreflang URL.
+  const head = (await (await fetch(url)).text()).split('</head>')[0];
+  const links = [...head.matchAll(/<link rel="(alternate|canonical)"(?: hreflang="([^"]+)")? href="([^"]+)">/g)].map(([, rel, lang, href]) => `${rel} ${lang ?? '-'} ${href}`);
+  const site = 'https://visits.example.com';
+  assert.deepEqual(links, [`canonical - ${site}/fr/feedback`, ...['en', 'sw', 'fr', 'es', 'de', 'it', 'ar', 'hi', 'zh'].map(code => `alternate ${code} ${site}${code === 'en' ? '' : '/' + code}/feedback`), `alternate x-default ${site}/feedback`]);
+  assert.ok(!head.includes(token), 'the token is not in the head');
+  console.log('PASS the feedback form lists its language versions without the private token');
   const expired = await page.request.post(url, { form: { csrf: 'wrong', attendance: 'attended', rating: '5' } });
   assert.equal(expired.status(), 403);
   assert.match(await expired.text(), /Votre formulaire a expiré\./);
@@ -90,7 +98,7 @@ try {
   console.log('PASS the feedback header language menu');
 
   // The design preview's browser-only checks use the page's language too.
-  const render = spawnSync('php', ['-r', `$siteLanguage = 'fr'; $sitePath = '/feedback'; $_SERVER['QUERY_STRING'] = ''; require 'src/Translator.php'; require 'src/SiteLanguage.php'; $siteText = new Translator($siteLanguage); $uiVersion = 'v3'; $preview = true; $unavailable = false; $errors = []; $input = []; $csrf = ''; $invitation = ['destination' => 'galana', 'visit_date' => '2099-05-01', 'overnight' => 0, 'submitted_at' => null]; require 'src/views/feedback.php';`], { encoding: 'utf8' });
+  const render = spawnSync('php', ['-r', `$siteLanguage = 'fr'; $sitePath = '/feedback'; $_SERVER['QUERY_STRING'] = ''; require_once 'src/Translator.php'; require_once 'src/SiteLanguage.php'; $siteText = new Translator($siteLanguage); $uiVersion = 'v3'; $preview = true; $unavailable = false; $errors = []; $input = []; $csrf = ''; $invitation = ['destination' => 'galana', 'visit_date' => '2099-05-01', 'overnight' => 0, 'submitted_at' => null]; require 'src/views/feedback.php';`], { encoding: 'utf8' });
   assert.equal(render.status, 0, render.stderr);
   await page.route(origin + '/preview/feedback/', route => route.fulfill({ contentType: 'text/html', body: render.stdout }));
   await page.goto(origin + '/preview/feedback/');

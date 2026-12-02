@@ -12,6 +12,18 @@ const server = spawn('php', ['-S', '127.0.0.1:8147', '-t', 'public'], { env: { .
 let browser;
 try {
   for (let i = 0; i < 50; i++) { try { if ((await fetch(base)).ok) break; } catch {} await new Promise(resolve => setTimeout(resolve, 100)); }
+  // This server has no BOOKING_SITE_URL, so the language versions in each page's head fall back to root-relative
+  // addresses (languages, privacy and feedback-language tests check them absolute when it is set).
+  for (const [path, own, bare] of [['/fr/?book=galana', '/fr/', '/'], ['/fr/privacy', '/fr/privacy', '/privacy'], ['/fr/feedback?token=unknown', '/fr/feedback', '/feedback']]) {
+    const head = (await (await fetch(base + path)).text()).split('</head>')[0];
+    const links = [...head.matchAll(/<link rel="(alternate|canonical)"(?: hreflang="([^"]+)")? href="([^"]+)">/g)].map(([, rel, lang, href]) => `${rel} ${lang ?? '-'} ${href}`);
+    assert.equal(links[0], `canonical - ${own}`, path);
+    assert.equal(links[1], `alternate en ${bare}`, path);
+    assert.equal(links.at(-1), `alternate x-default ${bare}`, path);
+    assert.equal(links.length, 11, path);
+  }
+  console.log('PASS without a configured site URL, canonical and hreflang addresses are root-relative');
+
   browser = await chromium.launch({ executablePath: process.env.UI_BROWSER_PATH });
   const menuLinks = page => page.locator('.language-menu a').evaluateAll(links => links.map(link => [link.lang, link.textContent.trim(), link.getAttribute('href'), link.getAttribute('aria-current')]));
 

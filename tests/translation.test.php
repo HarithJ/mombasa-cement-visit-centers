@@ -62,6 +62,18 @@ try {
     }
     check((new Translator('en'))->text('booking.submit') === 'Book my visit', 'The English catalogue is in lang/en.php');
     echo "PASS every site language catalogue has all the English text\n";
+    // Visitor text kept in config (['en' => ..., 'fr' => ...]) must also exist in every offered language, or pick()
+    // quietly shows the English.
+    require_once __DIR__.'/../src/SiteLanguage.php';
+    $configText = [];
+    foreach (require __DIR__.'/../config/route-illustrations.php' as $id => $route) $configText["route illustration $id"] = $route['alt'];
+    foreach (require __DIR__.'/../config/photo-descriptions.php' as $id => $photos) foreach ($photos as $asset => $alt) $configText["photo $id/$asset"] = $alt;
+    $missing = [];
+    foreach ($configText as $what => $value) foreach (SiteLanguage::offered() as $language) {
+        if (is_array($value) && !isset($value[$language])) $missing[] = "$language is missing the $what text";
+    }
+    check($missing === [], implode("\n", $missing));
+    echo "PASS every offered language has the route and photo descriptions kept in config\n";
     // Each draft writes Friday 1 May 2099 its own way (CLDR patterns: German day with a period, Spanish "de").
     $dates = [
         'sw' => ['1 Mei 2099', '1 Mei 2099', 'Ijumaa, 1 Mei 2099', '16:00'],

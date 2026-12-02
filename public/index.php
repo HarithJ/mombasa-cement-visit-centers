@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/../src/SiteLanguage.php';
+require_once __DIR__.'/../src/escape.php';
 // The address decides the site language: /fr/... is French, unprefixed is English (src/SiteLanguage.php).
 // $sitePath is the address without its language prefix; the pages below route on it.
 $siteRoute = SiteLanguage::route($_SERVER['REQUEST_URI']);
@@ -17,7 +18,6 @@ require __DIR__.'/../src/web.php';
 // Stylesheets and scripts carry a hash of their contents, so browsers fetch a fresh copy after each deploy
 // instead of reusing a cached old one (the server sends no Cache-Control for static files).
 function asset(string $file): string { return '/assets/'.$file.'?v='.substr(md5_file(__DIR__.'/assets/'.$file) ?: '', 0, 8); }
-function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 // Catalogue text in the site language, already escaped for the page (web.php sets $siteText).
 function t(string $key, array $values = []): string { global $siteText; return $siteText->html($key, $values); }
 // A visitor page's address in the site language: siteLink('/privacy') is /fr/privacy on a French page. Not escaped.
@@ -64,7 +64,7 @@ $brandVideo = require __DIR__.'/../config/brand-video.php';
 $brandVideoBase = rtrim(getenv('BRAND_VIDEO_BASE_URL') ?: 'https://storage.googleapis.com/'.$brandVideo['bucket'].'/'.$brandVideo['folder'], '/');
 // A dub whose language has a site version links to this page in that language: the film moves there when it ends.
 $filmPages = [];
-foreach (SiteLanguage::offered() as $code) $filmPages[$code] = SiteLanguage::url($code, $sitePath === '/index.php' ? '/' : $sitePath, $_SERVER['QUERY_STRING'] ?? '');
+foreach (SiteLanguage::offered() as $code) $filmPages[$code] = SiteLanguage::url($code, $sitePath, $_SERVER['QUERY_STRING'] ?? '');
 // Link previews (WhatsApp, social apps) need absolute URLs, so they use the canonical site URL when it is configured.
 require_once __DIR__.'/../src/SiteUrl.php';
 try { $siteUrl = SiteUrl::canonical(); } catch (RuntimeException) { $siteUrl = null; }

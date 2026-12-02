@@ -2,6 +2,7 @@ import {spawnSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
 const checks = [
  ['php','tests/translation.test.php'],
+ ['php','tests/site-language.test.php'],
  [process.execPath,'tests/photos.test.mjs'],
  [process.execPath,'tests/languages.test.mjs'],
  [process.execPath,'tests/booking-language.test.mjs'],

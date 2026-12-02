@@ -36,7 +36,7 @@ try {
   assert.match(await page.locator('main').innerText(), /Booking details: your full name, phone number/);
   assert.equal(await page.locator('main a[href="https://www.odpc.go.ke/"]').innerText(), 'Office of the Data Protection Commissioner');
   assert.equal(await page.locator('.privacy-back a').getAttribute('href'), '/');
-  assert.equal(await page.locator('.feedback-header a').getAttribute('href'), '/');
+  assert.equal(await page.locator('.feedback-header > a').getAttribute('href'), '/');
   console.log('PASS /privacy is unchanged in English');
 
   await page.goto(base + '/fr/privacy');
@@ -49,8 +49,35 @@ try {
   assert.doesNotMatch(await page.locator('body').innerText(), /How we|Who we are|Your rights|Back to Visit Galana/);
   assert.equal(await page.locator('main a[href="https://www.odpc.go.ke/"]').count(), 1);
   assert.equal(await page.locator('.privacy-back a').getAttribute('href'), '/fr/');
-  assert.equal(await page.locator('.feedback-header a').getAttribute('href'), '/fr/');
+  assert.equal(await page.locator('.feedback-header > a').getAttribute('href'), '/fr/');
   console.log('PASS /fr/privacy shows the notice in French and links back to the French homepage');
+
+  // The header language menu links to the notice in every offered language, marking the current one.
+  const menuLinks = page.locator('.feedback-header .language-menu a[data-site-language]');
+  assert.deepEqual(await menuLinks.evaluateAll(links => links.map(link => link.getAttribute('href'))), ['/privacy', '/sw/privacy', '/fr/privacy', '/es/privacy', '/de/privacy', '/it/privacy', '/ar/privacy', '/hi/privacy', '/zh/privacy']);
+  assert.equal(await page.locator('.language-menu a[aria-current="page"]').getAttribute('href'), '/fr/privacy');
+  await page.locator('.language-menu summary').click();
+  await page.locator('.language-menu a[data-site-language="de"]').click();
+  await page.waitForURL(base + '/de/privacy');
+  assert.equal(await page.locator('html').getAttribute('lang'), 'de');
+  // It fits the header beside the logo on small phones, in the longest header wording too, open or closed.
+  for (const [width, path] of [[320, '/fr/privacy'], [320, '/de/privacy'], [320, '/ar/privacy'], [375, '/sw/privacy']]) {
+    const phone = await browser.newPage({ viewport: { width, height: 740 }, isMobile: true, hasTouch: true });
+    await phone.goto(base + path);
+    const summary = phone.locator('.language-menu summary');
+    await summary.tap();
+    const boxes = [await summary.boundingBox(), ...await Promise.all((await phone.locator('.language-menu a').all()).map(link => link.boundingBox()))];
+    for (const box of boxes) {
+      assert.ok(box.height >= 44, `${path} at ${width}px: tap targets are at least 44px tall`);
+      assert.ok(box.x >= 0 && box.x + box.width <= width, `${path} at ${width}px: the menu stays on screen`);
+    }
+    const logo = await phone.locator('.feedback-header > a img').boundingBox();
+    const rtl = path.startsWith('/ar/');
+    assert.ok(rtl ? boxes[0].x + boxes[0].width <= logo.x : boxes[0].x >= logo.x + logo.width, `${path} at ${width}px: the menu does not cover the logo`);
+    assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${path} at ${width}px: no horizontal scrolling`);
+    await phone.close();
+  }
+  console.log('PASS the privacy notice has the header language menu, and it fits a phone');
 
   // Visitor pages link to the notice in their own language.
   for (const [home, privacy] of [['/fr/', '/fr/privacy'], ['/', '/privacy']]) {

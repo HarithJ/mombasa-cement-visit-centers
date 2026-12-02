@@ -1,14 +1,14 @@
 <?php
 // Sign-in pages share one layout; $authView picks the panel: login, link, link-sent, forgot, reset-sent, reset or expired.
 $titles = ['login' => 'Sign in', 'link' => 'Sign in', 'link-sent' => 'Check your email', 'forgot' => 'Reset your password', 'reset-sent' => 'Check your email', 'reset' => 'Set a new password', 'expired' => 'Link expired'];
-$csrfField = '<input type="hidden" name="csrf" value="'.ae($_SESSION['csrf']).'">';
+$csrfField = '<input type="hidden" name="csrf" value="'.e($_SESSION['csrf']).'">';
 ?>
 <!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title><?=ae($titles[$authView])?> · Nyumba Administration</title>
+    <title><?=e($titles[$authView])?> · Nyumba Administration</title>
     <link rel="icon" href="/assets/nyumba-group.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/admin/login.css">
 <?php if ($authView === 'login'): ?>
@@ -30,11 +30,11 @@ $csrfField = '<input type="hidden" name="csrf" value="'.ae($_SESSION['csrf']).'"
                 <p class="eyebrow">Your workspace</p>
                 <h2 id="login-heading">Welcome back.</h2>
                 <p class="intro">Sign in to review bookings<br class="desktop-break"> and visitor feedback.</p>
-                <?php if ($error): ?><p class="error" role="alert"><?=ae($error)?></p><?php endif; ?>
+                <?php if ($error): ?><p class="error" role="alert"><?=e($error)?></p><?php endif; ?>
                 <form method="post" action="/admin/login">
                     <?=$csrfField?>
                     <label for="admin-email">Email</label>
-                    <input id="admin-email" type="email" name="email" autocomplete="username" required maxlength="254" autocapitalize="none" spellcheck="false" value="<?=ae($postedEmail)?>">
+                    <input id="admin-email" type="email" name="email" autocomplete="username" required maxlength="254" autocapitalize="none" spellcheck="false" value="<?=e($postedEmail)?>">
                     <label for="admin-password">Password</label>
                     <div class="password-field">
                         <input id="admin-password" type="password" name="password" autocomplete="current-password">
@@ -50,12 +50,12 @@ $csrfField = '<input type="hidden" name="csrf" value="'.ae($_SESSION['csrf']).'"
                 <h2 id="login-heading">Sign in.</h2>
                 <form method="post" action="/admin/login/link">
                     <?=$csrfField?>
-                    <input type="hidden" name="token" value="<?=ae($linkToken)?>">
+                    <input type="hidden" name="token" value="<?=e($linkToken)?>">
                     <button type="submit">Sign in <span aria-hidden="true">↗</span></button>
                 </form>
 <?php elseif ($authView === 'link-sent' || $authView === 'reset-sent'): ?>
                 <h2 id="login-heading">Check your email.</h2>
-                <p class="intro"><?php if ($authView === 'link-sent'): ?>If <?=ae($sentTo)?> has an account, we've sent a sign-in link. It works once and expires in 15 minutes.<?php else: ?>If <?=ae($sentTo)?> has an account, we've sent a reset link. It expires in 1 hour.<?php endif; ?></p>
+                <p class="intro"><?php if ($authView === 'link-sent'): ?>If <?=e($sentTo)?> has an account, we've sent a sign-in link. It works once and expires in 15 minutes.<?php else: ?>If <?=e($sentTo)?> has an account, we've sent a reset link. It expires in 1 hour.<?php endif; ?></p>
                 <a class="text-link" href="/admin/login">Back to sign in</a>
 <?php elseif ($authView === 'forgot'): ?>
                 <h2 id="login-heading">Reset your password.</h2>
@@ -69,10 +69,10 @@ $csrfField = '<input type="hidden" name="csrf" value="'.ae($_SESSION['csrf']).'"
                 <a class="text-link" href="/admin/login">Back to sign in</a>
 <?php elseif ($authView === 'reset'): ?>
                 <h2 id="login-heading">Set a new password.</h2>
-                <?php if ($error): ?><p class="error" role="alert"><?=ae($error)?></p><?php endif; ?>
+                <?php if ($error): ?><p class="error" role="alert"><?=e($error)?></p><?php endif; ?>
                 <form method="post" action="/admin/reset">
                     <?=$csrfField?>
-                    <input type="hidden" name="token" value="<?=ae($resetToken)?>">
+                    <input type="hidden" name="token" value="<?=e($resetToken)?>">
                     <label for="new-password">New password</label>
                     <input id="new-password" type="password" name="password" autocomplete="new-password" required aria-describedby="password-hint">
                     <p class="hint" id="password-hint">At least 12 characters.</p>

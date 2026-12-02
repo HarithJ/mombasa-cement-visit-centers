@@ -10,3 +10,6 @@
 .feedback-header .language-menu{--orange:var(--accent);position:static;margin-inline-start:auto;padding:0}
 .feedback-header .language-menu summary{color:var(--ink);border-color:#173f3533;text-shadow:none}
 .feedback-header .language-menu summary:hover,.feedback-header .language-menu details[open] summary{background:#173f350d;border-color:#173f3566}
+/* On a phone the header also has to hold the privacy notice's longer names ("Datenschutzhinweise."), so the logo and
+   gaps shrink, the menu shows just its globe (its language name stays for screen readers) and a long word may break. */
+@media(max-width:420px){.feedback-header{gap:14px}.feedback-header img{width:48px;height:auto}.feedback-header>span{min-width:0;overflow-wrap:break-word;hyphens:auto}.feedback-header .language-menu summary{width:44px;padding:0;justify-content:center}.feedback-header .language-menu summary>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}

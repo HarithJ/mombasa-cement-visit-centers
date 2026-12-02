@@ -23,6 +23,6 @@ file_put_contents($directory.'/feedback.html',$payload['html']);
 file_put_contents($directory.'/feedback.txt',$payload['text']);
 $items['feedback']=$payload['subject'];
 $html='<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nyumba email previews</title><body style="font:16px/1.8 Arial;background:#f3f2eb;color:#173f35;margin:40px;max-width:900px;"><h1>Nyumba email previews</h1><p>Sample bookings only. No emails have been sent.</p><ul>';
-foreach ($items as $name=>$subject) $html.='<li><a style="color:#173f35;" href="'.$name.'.html">'.EmailTemplate::escape($name).'</a> — '.EmailTemplate::escape($subject).'</li>';
+foreach ($items as $name=>$subject) $html.='<li><a style="color:#173f35;" href="'.$name.'.html">'.e($name).'</a> — '.e($subject).'</li>';
 file_put_contents($directory.'/index.html',$html.'</ul></body></html>');
 echo "Email previews saved to ".$directory."/index.html\n";

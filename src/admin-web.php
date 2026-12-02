@@ -1,5 +1,7 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/escape.php';
+require_once __DIR__.'/SiteLanguage.php';
 require_once __DIR__.'/AdminAuth.php';
 require_once __DIR__.'/SignIn.php';
 require_once __DIR__.'/BookingStore.php';
@@ -34,8 +36,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') EmailDispatch::afterResponse($dbPath)
 $destinations = array_map(fn($destination) => $destination['name'], Schedule::load());
 // Bookings kept from destinations no longer offered stay listed under a generic label.
 function adminPlace(array $destinations, string $key): string { return $destinations[$key] ?? 'Retired destination'; }
-// A booking's language, by its English name (shared with the staff emails and SMS).
-function adminLanguage(string $code): string { return SiteLanguage::englishName($code); }
 foreach (['q', 'destination', 'status', 'from', 'to'] as $key) {
     $filters[$key] = is_string($_GET[$key] ?? '') ? trim($_GET[$key] ?? '') : '';
     if (isset($_GET[$key]) && !is_string($_GET[$key])) $error = 'Please check the filters.';
@@ -49,7 +49,6 @@ if ($filters['from'] && $filters['to'] && $filters['from'] > $filters['to']) $er
 function adminListUrl(array $filters, int $page, string $base = '/admin'): string { return $base.'?'.http_build_query(array_filter($filters, fn($value) => $value !== '') + ['page' => $page]); }
 $page = filter_var($_GET['page'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 1000000]]) ?: 1;
 
-function ae(mixed $value): string { return htmlspecialchars((string)$value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 function adminRedirect(string $target): never { header('Location: '.$target, true, 303); exit; }
 if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','POST'], true)) { http_response_code(405); header('Allow: GET, POST'); exit; }
 try {
@@ -158,7 +157,7 @@ function adminBookingsCsv(array $rows, array $destinations, int $now): void {
     foreach ($rows as $row) fputcsv($out, array_map('csvCell', [
         $row['reference'], $nairobi($row['created_at']), adminPlace($destinations, $row['destination']), $row['visit_date'], date('H:i', strtotime($row['booked_time'])),
         $row['full_name'], $row['organization'] ?? '', $row['phone'], $row['email'] ?? '', (string)$row['attendees'],
-        $row['overnight'] ? 'Requested' : '', !empty($row['transport_requested']) ? 'Requested' : '', adminLanguage($row['language']),
+        $row['overnight'] ? 'Requested' : '', !empty($row['transport_requested']) ? 'Requested' : '', SiteLanguage::englishName($row['language']),
         match ($row['attendance']) { 'attended' => 'Attended', 'not_attended' => 'Did not attend', default => '' },
         (string)($row['rating'] ?? ''), $row['enjoyment'] ?? '', $row['improvement'] ?? '', $row['comments'] ?? '', $nairobi($row['submitted_at']),
     ]), ',', '"', '');
