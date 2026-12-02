@@ -26,6 +26,11 @@ body{background:var(--paper)}.wrap{width:min(1320px,calc(100% - 96px))}h1,h2,h3{
 .destination-featured{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:stretch;min-height:580px;background:var(--ink);color:#fffbed;border-radius:28px;overflow:hidden}
 .destination-featured .photo-stack{height:100%}
 .destination-featured .destination-photo{height:100%!important;min-height:420px;border-radius:0}
+/* A mudcloth-style trim (cream X marks, dashes and orange dots, after Malian bògòlanfini) along the bottom of the card's text side.
+   The transparent border makes room for it, so the padding at each screen size stays as it was. */
+.destination-featured .destination-info{position:relative;border-bottom:20px solid transparent;--trim:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='20' viewBox='0 0 24 20'><path d='M0 1.5h24M0 18.5h24' stroke='%23fffbed' stroke-opacity='.5' stroke-width='1' stroke-dasharray='3 2'/><path d='M3 6l6 8M9 6l-6 8' stroke='%23fffbed' stroke-opacity='.8' stroke-width='1.6' stroke-linecap='round'/><circle cx='15' cy='10' r='1.4' fill='%23ff9b55'/><path d='M20 6v8' stroke='%23fffbed' stroke-opacity='.8' stroke-width='1.6' stroke-linecap='round'/></svg>")}
+.destination-featured .destination-info:after{content:'';position:absolute;left:0;right:0;height:20px;background:var(--trim) repeat-x left center/auto 20px;pointer-events:none}
+.destination-featured .destination-info:after{bottom:-20px;transform:scaleY(-1)}
 .destination-featured .destination-info{display:flex;flex-direction:column;justify-content:center;max-width:none;padding:56px 56px 52px}
 .destination-featured .category{color:#b9cbb8}
 .destination-featured h2{font-size:clamp(44px,4.6vw,68px);letter-spacing:-2.6px;color:#fffbed}
