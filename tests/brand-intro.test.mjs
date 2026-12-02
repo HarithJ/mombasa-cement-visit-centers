@@ -130,6 +130,14 @@ try {
  await shared.page.locator('#brand-intro').waitFor({state:'detached'});
  assert.equal(shared.page.url(),`${url}fr/?ref=film`,'choosing the page language stays on the page');
  await shared.context.close();
+ // Any offered language works the same way, not just English and French.
+ const third=await open({},soundPolicy,`${url}fr/`);await third.page.addInitScript(watchFilm);
+ await third.page.getByRole('button',{name:'العربية'}).click();
+ assert.ok(await third.page.locator('#brand-intro video').evaluate((v,films)=>v.src===`${films}/brand-video-ar-v1.mp4`&&!v.muted,films),'the Arabic dub plays with sound on the French page');
+ await Promise.all([third.page.waitForURL(`${url}ar/`),end(third.page)]);
+ await third.page.waitForLoadState('domcontentloaded');
+ assert.equal(await filmShown(third.page),false,'the Arabic page skips the film');
+ await third.context.close();
  console.log('PASS choosing another language plays its film with sound, then lands on that language without a second film');
 
  // If storage is unavailable, the switch still happens and the film simply plays once more.
