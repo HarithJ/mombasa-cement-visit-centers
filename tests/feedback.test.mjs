@@ -35,6 +35,9 @@ try {
  const link=sent[0].payload.text.match(/https:\/\/visits\.example\.com\/\S+/)[0];
  const url=link.replace('https://visits.example.com',origin);
  await page.goto(url);
+ // The privacy link keeps the page's language (the notice is at /fr/privacy in French).
+ assert.equal(await page.locator('.privacy-note a').getAttribute('href'),'/privacy');
+ assert.match(await (await fetch(url.replace(origin,origin+'/fr'))).text(),/<p class="privacy-note">[^\n]*href="\/fr\/privacy"/);
  const blocked=await page.request.post(url,{form:{csrf:'wrong',attendance:'attended',rating:'5'}});
  assert.equal(blocked.status(),403);
  await page.reload();
