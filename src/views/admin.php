@@ -33,7 +33,7 @@ $askUrl = fn(string $decision) => adminListUrl($filters + ['decide' => $decision
 </section>
 <div class="details-grid">
 <section class="panel"><h2>Visit details</h2><dl>
-<?php $fields = ['Visitor'=>$booking['full_name'], 'Organization'=>$booking['organization'] ?: 'Not provided', 'Phone'=>$booking['phone'], 'Email'=>$booking['email'] ?: 'Not provided', 'Destination'=>$place, 'Visit date'=>date('j M Y',strtotime($booking['visit_date'])), 'Time'=>date('g:i A',strtotime($booking['booked_time'])), 'Guests'=>$booking['attendees'], 'Transport'=>!empty($booking['transport_requested']) ? 'Requested (subject to availability)' : 'Not requested', 'Status'=>BookingStatus::LABELS[$booking['status']] ?? $booking['status'], 'Created'=>adminTimestamp($booking['created_at'])];
+<?php $fields = ['Visitor'=>$booking['full_name'], 'Organization'=>$booking['organization'] ?: 'Not provided', 'Phone'=>$booking['phone'], 'Email'=>$booking['email'] ?: 'Not provided', 'Destination'=>$place, 'Visit date'=>date('j M Y',strtotime($booking['visit_date'])), 'Time'=>date('g:i A',strtotime($booking['booked_time'])), 'Guests'=>$booking['attendees'], 'Transport'=>!empty($booking['transport_requested']) ? 'Requested (subject to availability)' : 'Not requested', 'Language'=>adminLanguage($booking['language']), 'Status'=>BookingStatus::LABELS[$booking['status']] ?? $booking['status'], 'Created'=>adminTimestamp($booking['created_at'])];
 if ($booking['overnight']) $fields['Overnight stay'] = 'Requested';
 foreach($fields as $label=>$value): ?><dt><?=ae($label)?></dt><dd><?php if($label==='Phone'): ?><a href="tel:<?=ae(preg_replace('/[^+0-9]/','',$value))?>"><?=ae($value)?></a><?php elseif($label==='Email' && $booking['email']): ?><a href="mailto:<?=ae($value)?>"><?=ae($value)?></a><?php else: ?><?=ae($value)?><?php endif; ?></dd><?php endforeach; ?></dl></section>
 <section class="panel"><h2>Visitor feedback</h2><?php if (!$booking['attendance']): ?><div class="empty-feedback"><span class="badge pending">No feedback received</span><p>This visitor has not submitted a response.</p></div><?php else: ?><dl><dt>Self-reported attendance</dt><dd><span class="badge"><?=$booking['attendance']==='attended'?'Attended':'Did not attend'?></span></dd><?php if($booking['attendance']==='attended'): ?><dt>Rating</dt><dd class="rating"><?=ae($booking['rating'])?> / 5</dd><?php endif; ?>
@@ -59,7 +59,7 @@ $shortcuts = ['All visits'=>['',''], 'Today'=>[$today->format('Y-m-d'),$today->f
 <?php endif; ?>
 <?php if (!$rows): ?><div class="empty-state"><h2>No bookings found.</h2><p class="muted">Try a different date, destination, or search.</p><a href="/admin">View all bookings</a></div><?php else: $csvQuery = http_build_query(array_filter($filters, fn($value) => $value !== '')); ?>
 <p class="csv-link"><a href="<?=ae('/admin/bookings.csv'.($csvQuery !== '' ? '?'.$csvQuery : ''))?>" download>Download CSV</a> <span class="muted">· Includes every booking matching these filters.</span></p>
-<div class="table" role="region" aria-label="Bookings"><table role="table"><thead><tr><th>Reference</th><th>Visitor</th><th>Destination</th><th>Visit date</th><th>Time</th><th>Guests</th><th>Status</th><th>Visitor feedback</th></tr></thead><tbody>
+<div class="table" role="region" aria-label="Bookings"><table role="table"><thead><tr><th>Reference</th><th>Visitor</th><th>Destination</th><th>Visit date</th><th>Time</th><th>Guests</th><th>Language</th><th>Status</th><th>Visitor feedback</th></tr></thead><tbody>
 <?php foreach (array_slice($rows,0,25) as $row): ?><tr role="row">
 <td role="cell" data-label="Reference" class="reference-cell"><a href="<?=ae('/admin/bookings/'.$row['id'].'?'.http_build_query($filters + ['page'=>$page]))?>"><?=ae($row['reference'])?></a></td>
 <td role="cell" data-label="Visitor" class="visitor-cell"><?=ae($row['full_name'])?></td>
@@ -67,6 +67,7 @@ $shortcuts = ['All visits'=>['',''], 'Today'=>[$today->format('Y-m-d'),$today->f
 <td role="cell" data-label="Visit date"><?=ae(date('j M Y', strtotime($row['visit_date'])))?></td>
 <td role="cell" data-label="Time"><?=ae(date('g:i A', strtotime($row['booked_time'])))?></td>
 <td role="cell" data-label="Guests"><?=ae($row['attendees'])?></td>
+<td role="cell" data-label="Language"><?=ae(adminLanguage($row['language']))?></td>
 <td role="cell" data-label="Status"><span class="badge status <?=ae($row['status'])?>"><?=ae(BookingStatus::LABELS[$row['status']] ?? $row['status'])?></span></td>
 <td role="cell" data-label="Visitor feedback"><span class="badge <?=$row['has_feedback']?'':'pending'?>"><?=$row['feedback_attendance']==='attended'?'Attended':($row['feedback_attendance']==='not_attended'?'Did not attend':'No feedback received')?></span></td>
 </tr><?php endforeach; ?>

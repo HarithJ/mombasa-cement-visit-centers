@@ -53,7 +53,7 @@ try {
 
  // The list shows each booking's status and can be filtered by it.
  assert.doesNotMatch(await main(),/Read-only access/);
- assert.deepEqual(await page.locator('thead th').allTextContents(),['Reference','Visitor','Destination','Visit date','Time','Guests','Status','Visitor feedback']);
+ assert.deepEqual(await page.locator('thead th').allTextContents(),['Reference','Visitor','Destination','Visit date','Time','Guests','Language','Status','Visitor feedback']);
  assert.deepEqual(await page.getByLabel('Status',{exact:true}).locator('option').allTextContents(),['All','Awaiting confirmation','Confirmed','Rejected']);
  const rowStatus=async name=>(await page.locator('tbody tr',{hasText:name}).locator('[data-label=Status]').innerText()).trim();
  assert.equal(await rowStatus('Lena Legacy'),'Confirmed');

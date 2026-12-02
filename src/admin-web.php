@@ -34,6 +34,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') EmailDispatch::afterResponse($dbPath)
 $destinations = array_map(fn($destination) => $destination['name'], Schedule::load());
 // Bookings kept from destinations no longer offered stay listed under a generic label.
 function adminPlace(array $destinations, string $key): string { return $destinations[$key] ?? 'Retired destination'; }
+// A booking's language, by its English name: staff pages are English, and not every language's own name reads to staff.
+function adminLanguage(string $code): string {
+    return ['en' => 'English', 'sw' => 'Swahili', 'fr' => 'French', 'es' => 'Spanish', 'de' => 'German', 'it' => 'Italian', 'ar' => 'Arabic', 'hi' => 'Hindi', 'zh' => 'Chinese'][$code] ?? strtoupper($code);
+}
 foreach (['q', 'destination', 'status', 'from', 'to'] as $key) {
     $filters[$key] = is_string($_GET[$key] ?? '') ? trim($_GET[$key] ?? '') : '';
     if (isset($_GET[$key]) && !is_string($_GET[$key])) $error = 'Please check the filters.';
@@ -152,11 +156,11 @@ function adminBookingsCsv(array $rows, array $destinations, int $now): void {
     $nairobi = fn(?string $value) => $value ? (new DateTimeImmutable($value, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Africa/Nairobi'))->format('Y-m-d H:i') : '';
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Reference', 'Booked at (Nairobi)', 'Destination', 'Visit date', 'Time', 'Visitor', 'Organization', 'Phone', 'Email', 'Guests', 'Overnight stay', 'Transport', 'Feedback attendance', 'Rating', 'What they enjoyed', 'Suggested improvements', 'Comments', 'Feedback submitted (Nairobi)'], ',', '"', '');
+    fputcsv($out, ['Reference', 'Booked at (Nairobi)', 'Destination', 'Visit date', 'Time', 'Visitor', 'Organization', 'Phone', 'Email', 'Guests', 'Overnight stay', 'Transport', 'Language', 'Feedback attendance', 'Rating', 'What they enjoyed', 'Suggested improvements', 'Comments', 'Feedback submitted (Nairobi)'], ',', '"', '');
     foreach ($rows as $row) fputcsv($out, array_map('csvCell', [
         $row['reference'], $nairobi($row['created_at']), adminPlace($destinations, $row['destination']), $row['visit_date'], date('H:i', strtotime($row['booked_time'])),
         $row['full_name'], $row['organization'] ?? '', $row['phone'], $row['email'] ?? '', (string)$row['attendees'],
-        $row['overnight'] ? 'Requested' : '', !empty($row['transport_requested']) ? 'Requested' : '',
+        $row['overnight'] ? 'Requested' : '', !empty($row['transport_requested']) ? 'Requested' : '', adminLanguage($row['language']),
         match ($row['attendance']) { 'attended' => 'Attended', 'not_attended' => 'Did not attend', default => '' },
         (string)($row['rating'] ?? ''), $row['enjoyment'] ?? '', $row['improvement'] ?? '', $row['comments'] ?? '', $nairobi($row['submitted_at']),
     ]), ',', '"', '');
