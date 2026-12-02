@@ -10,6 +10,8 @@ require __DIR__.'/../src/web.php';
 // instead of reusing a cached old one (the server sends no Cache-Control for static files).
 function asset(string $file): string { return 'assets/'.$file.'?v='.substr(md5_file(__DIR__.'/assets/'.$file) ?: '', 0, 8); }
 function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
+// Catalogue text in the site language, already escaped for the page (web.php sets $siteText).
+function t(string $key, array $values = []): string { global $siteText; return $siteText->html($key, $values); }
 function photoVariants(string $path): array {
     $variants = [];
     foreach ([360, 720, 1024] as $width) {
@@ -53,9 +55,8 @@ $brandVideoBase = rtrim(getenv('BRAND_VIDEO_BASE_URL') ?: 'https://storage.googl
 // Link previews (WhatsApp, social apps) need absolute URLs, so they use the canonical site URL when it is configured.
 require_once __DIR__.'/../src/SiteUrl.php';
 try { $siteUrl = SiteUrl::canonical(); } catch (RuntimeException) { $siteUrl = null; }
-$shareDescription = 'Discover soil health, wildlife, agriculture and agro-tourism at Galana Farm, near Malindi. Book a day visit, with an overnight stay on request.';
 $destinations = [
-    'galana' => ['name' => 'Galana Farm', 'category' => 'SOIL HEALTH | WILDLIFE | AGRICULTURE | AGRO-TOURISM', 'description' => 'Trade the everyday for open fields. Discover agriculture at Galana Farm, with the option to request an overnight stay.'],
+    'galana' => ['name' => 'Galana Farm', 'description' => $siteText->text('destination.galana.description')],
 ];
 foreach ($destinations as $id => &$destination) {
     $files = glob(__DIR__.'/assets/photos/'.$id.'/*.{webp,jpg,jpeg,png}', GLOB_BRACE) ?: [];
@@ -71,9 +72,13 @@ foreach ($destinations as $id => &$destination) {
 }
 unset($destination);
 foreach ($destinations as $id => &$destination) {
-    $destination['imageAlts'] = array_map(fn($path) => $photoDescriptions[$id][basename($path)] ?? $destination['name'], $destination['images']);
+    $destination['imageAlts'] = array_map(fn($path) => $siteText->pick($photoDescriptions[$id][basename($path)] ?? $destination['name']), $destination['images']);
 }
 unset($destination);
+// The scripts' text (public/assets/text.js reads it): catalogue entries by prefix, and every time slot already written
+// in the site language's format.
+$slots = array_values(array_unique(array_merge(...array_column($schedule, 'slots'))));
+$scriptText = ['language' => $siteLanguage, 'text' => $siteText->script(['film.', 'photos.', 'gallery.', 'booking.', 'confirmation.', 'date.']), 'times' => array_combine($slots, array_map([$siteText, 'time'], $slots))];
 $formLocation = isset($destinations[$confirmation['destination'] ?? $input['location'] ?? '']) ? ($confirmation['destination'] ?? $input['location']) : 'galana';
 ?>
 <!doctype html>
@@ -81,23 +86,23 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="<?= e($shareDescription) ?>">
+    <meta name="description" content="<?= t('meta.description') ?>">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="Visit Galana">
-    <meta property="og:title" content="Visit Galana — Soil health, wildlife, agriculture and agro-tourism">
-    <meta property="og:description" content="<?= e($shareDescription) ?>">
+    <meta property="og:title" content="<?= t('meta.share_title') ?>">
+    <meta property="og:description" content="<?= t('meta.description') ?>">
 <?php if ($siteUrl): ?>
     <meta property="og:url" content="<?= e($siteUrl) ?>/">
     <meta property="og:image" content="<?= e($siteUrl) ?>/assets/share-card.jpg">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Visit Galana: rows of crops at Galana Farm, with the words Soil health, Wildlife, Agriculture, Agro-tourism">
+    <meta property="og:image:alt" content="<?= t('meta.share_image_alt') ?>">
 <?php endif; ?>
     <meta name="twitter:card" content="summary_large_image">
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#173f35">
-    <title>Visit Galana — A visit that means more</title>
+    <title><?= t('meta.title') ?></title>
     <link rel="icon" href="assets/nyumba-group.svg" type="image/svg+xml">
     <link rel="stylesheet" href="<?= asset('style.css') ?>">
     <link rel="stylesheet" href="<?= asset('travel.css') ?>">
@@ -107,15 +112,16 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
 <?php endif; ?>
     <noscript><style>.destination-photo > .photo-secondary { display: none; }</style></noscript>
     <script id="booking-state" type="application/json"><?= json_encode($webState, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR) ?></script>
+    <script id="site-text" type="application/json"><?= json_encode($scriptText, JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
     <script id="destination-config" type="application/json"><?= json_encode($schedule, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?></script>
     <script src="<?= asset('app.js') ?>" defer></script>
 </head>
 <body>
 <?php if ($brandIntro): ?>
-<div class="brand-intro" id="brand-intro" role="dialog" aria-modal="true" aria-label="Galana brand film" hidden>
+<div class="brand-intro" id="brand-intro" role="dialog" aria-modal="true" aria-label="<?= t('film.label') ?>" hidden>
     <div class="brand-intro-player">
-        <div class="brand-intro-screen"><video class="brand-intro-video" poster="assets/video/brand-video-poster.webp" playsinline preload="none"></video><div class="brand-intro-bar" aria-hidden="true"><span></span></div><button class="brand-intro-sound" type="button" aria-label="Mute the film" hidden><?= icon('sound-on', 'brand-intro-sound-on') ?><?= icon('sound-off', 'brand-intro-sound-off') ?></button>
-            <div class="brand-intro-choose" role="group" aria-label="Choose a language for the film">
+        <div class="brand-intro-screen"><video class="brand-intro-video" poster="assets/video/brand-video-poster.webp" playsinline preload="none"></video><div class="brand-intro-bar" aria-hidden="true"><span></span></div><button class="brand-intro-sound" type="button" aria-label="<?= t('film.mute') ?>" hidden><?= icon('sound-on', 'brand-intro-sound-on') ?><?= icon('sound-off', 'brand-intro-sound-off') ?></button>
+            <div class="brand-intro-choose" role="group" aria-label="<?= t('film.choose_language') ?>">
                 <div class="brand-intro-languages">
 <?php foreach ($brandVideo['languages'] as $code => $language): ?>
                     <button type="button" lang="<?= e($code) ?>" dir="auto" data-language="<?= e($code) ?>" data-src="<?= e($brandVideoBase.'/brand-video-'.$code.'-'.$brandVideo['version'].'.mp4') ?>"><?= e($language['label']) ?></button>
@@ -126,7 +132,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
     </div>
 </div>
 <?php endif; ?>
-<a class="skip-link" href="#destinations">Skip to Galana Farm</a>
+<a class="skip-link" href="#destinations"><?= t('page.skip_link') ?></a>
 <header class="header">
     <div class="header-inner">
         <div class="brand-lockup" aria-label="Nyumba Group">
@@ -139,97 +145,97 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
 <main>
     <section class="visit-hero" aria-labelledby="hero-title">
         <div class="explorer-hero">
-            <img class="explorer-landscape" src="assets/photos/galana/01-farm.webp" srcset="assets/photos/galana/responsive/01-farm-720.webp 720w, assets/photos/galana/responsive/01-farm-1024.webp 1024w, assets/photos/galana/01-farm.webp 1600w" sizes="100vw" alt="Long rows of young crops stretching to the horizon under a soft evening sky at Galana Farm" width="1600" height="900" fetchpriority="high">
+            <img class="explorer-landscape" src="assets/photos/galana/01-farm.webp" srcset="assets/photos/galana/responsive/01-farm-720.webp 720w, assets/photos/galana/responsive/01-farm-1024.webp 1024w, assets/photos/galana/01-farm.webp 1600w" sizes="100vw" alt="<?= t('hero.photo_alt') ?>" width="1600" height="900" fetchpriority="high">
             <div class="explorer-shade"></div>
-            <div class="explorer-intro wrap"><div class="explorer-heading"><h1 id="hero-title">Visit<br>Galana<span class="hero-spark" aria-hidden="true">✳</span></h1><ul class="explorer-pillars" aria-label="What Galana Farm is about"><li>Soil health</li><li>Wildlife</li><li>Agriculture</li><li>Agro-tourism</li></ul></div><div class="explorer-promise"><a class="explorer-button" href="#destinations">Explore Galana Farm <?= icon('diagonal') ?></a></div></div>
+            <div class="explorer-intro wrap"><div class="explorer-heading"><h1 id="hero-title">Visit<br>Galana<span class="hero-spark" aria-hidden="true">✳</span></h1><ul class="explorer-pillars" aria-label="<?= t('hero.pillars_label') ?>"><li><?= t('hero.pillar.soil_health') ?></li><li><?= t('hero.pillar.wildlife') ?></li><li><?= t('hero.pillar.agriculture') ?></li><li><?= t('hero.pillar.agro_tourism') ?></li></ul></div><div class="explorer-promise"><a class="explorer-button" href="#destinations"><?= t('hero.explore') ?> <?= icon('diagonal') ?></a></div></div>
         </div>
-        <div class="discovery-heading wrap"><p class="eyebrow">YOUR NEXT EXPERIENCE</p><h2>Good days start<br>with <span>curiosity.</span></h2></div>
+        <div class="discovery-heading wrap"><p class="eyebrow"><?= t('discovery.eyebrow') ?></p><h2><?= t('discovery.title_html') ?></h2></div>
         <div class="destinations wrap" id="destinations" aria-label="Galana Farm">
             <?php foreach ($destinations as $id => $destination): $photoSizes = '(max-width: 1000px) calc(100vw - 40px), 62vw'; ?>
             <article class="destination destination-featured" id="place-<?= e($id) ?>" data-destination="<?= e($id) ?>">
                 <div class="photo-stack">
-                <div class="destination-photo <?= $destination['placeholder'] ? 'placeholder' : '' ?>"<?php if ($destination['still']): ?> data-still<?php endif; ?> data-images="<?= e(json_encode($destination['images'], JSON_THROW_ON_ERROR)) ?>" data-variants="<?= e(json_encode($destination['variants'], JSON_THROW_ON_ERROR)) ?>" data-alts="<?= e(json_encode($destination['imageAlts'] ?? [], JSON_THROW_ON_ERROR)) ?>" tabindex="0" aria-label="<?= e($destination['name']) ?> image gallery. Photos change automatically; use the photo button for the next view.">
-                    <img class="photo-primary" src="<?= e($destination['variants'][0][720] ?? $destination['images'][0]) ?>" srcset="<?= e(photoSrcset($destination['variants'][0])) ?>" sizes="<?= e($photoSizes) ?>" decoding="async" alt="<?= $destination['placeholder'] ? 'Illustrated landscape placeholder; destination photography not yet supplied' : e($destination['imageAlts'][0] ?? $destination['name']) ?>" width="800" height="900" fetchpriority="high">
+                <div class="destination-photo <?= $destination['placeholder'] ? 'placeholder' : '' ?>"<?php if ($destination['still']): ?> data-still<?php endif; ?> data-images="<?= e(json_encode($destination['images'], JSON_THROW_ON_ERROR)) ?>" data-variants="<?= e(json_encode($destination['variants'], JSON_THROW_ON_ERROR)) ?>" data-alts="<?= e(json_encode($destination['imageAlts'] ?? [], JSON_THROW_ON_ERROR)) ?>" tabindex="0" aria-label="<?= t('photos.label', ['name' => $destination['name']]) ?>">
+                    <img class="photo-primary" src="<?= e($destination['variants'][0][720] ?? $destination['images'][0]) ?>" srcset="<?= e(photoSrcset($destination['variants'][0])) ?>" sizes="<?= e($photoSizes) ?>" decoding="async" alt="<?= $destination['placeholder'] ? t('photos.placeholder_alt') : e($destination['imageAlts'][0] ?? $destination['name']) ?>" width="800" height="900" fetchpriority="high">
                     <?php if (!$destination['still']): ?>
-                    <img class="photo-secondary" decoding="async" alt="<?= $destination['placeholder'] ? 'Alternate crop of an illustrated placeholder, not a destination photograph' : e($destination['imageAlts'][1] ?? $destination['name']) ?>" width="800" height="900">
+                    <img class="photo-secondary" decoding="async" alt="<?= $destination['placeholder'] ? t('photos.placeholder_alternate_alt') : e($destination['imageAlts'][1] ?? $destination['name']) ?>" width="800" height="900">
                     <noscript>
-                        <img class="photo-secondary" src="<?= e($destination['variants'][1][720] ?? $destination['images'][1]) ?>" srcset="<?= e(photoSrcset($destination['variants'][1])) ?>" sizes="<?= e($photoSizes) ?>" alt="<?= $destination['placeholder'] ? 'Alternate crop of an illustrated placeholder, not a destination photograph' : e($destination['imageAlts'][1] ?? $destination['name']) ?>" width="800" height="900">
+                        <img class="photo-secondary" src="<?= e($destination['variants'][1][720] ?? $destination['images'][1]) ?>" srcset="<?= e(photoSrcset($destination['variants'][1])) ?>" sizes="<?= e($photoSizes) ?>" alt="<?= $destination['placeholder'] ? t('photos.placeholder_alternate_alt') : e($destination['imageAlts'][1] ?? $destination['name']) ?>" width="800" height="900">
                     </noscript>
 
-                    <?php if ($destination['placeholder']): ?><span class="placeholder-label">Illustration · Photo coming soon</span><?php endif; ?>
+                    <?php if ($destination['placeholder']): ?><span class="placeholder-label"><?= t('photos.placeholder_label') ?></span><?php endif; ?>
                     <?php endif; ?>
-                    <div class="photo-bottom"><button class="photo-toggle" type="button" aria-label="Show alternate view of <?= e($destination['name']) ?>" aria-pressed="false"><?= icon('photo') ?><?php if (!$destination['placeholder'] && !$destination['still']): ?><svg class="photo-progress" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" pathLength="100" /></svg><?php endif; ?></button></div>
+                    <div class="photo-bottom"><button class="photo-toggle" type="button" aria-label="<?= t('photos.show_alternate', ['name' => $destination['name']]) ?>" aria-pressed="false"><?= icon('photo') ?><?php if (!$destination['placeholder'] && !$destination['still']): ?><svg class="photo-progress" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" pathLength="100" /></svg><?php endif; ?></button></div>
                 </div>
                 </div>
                 <div class="destination-info">
                     <h2><?= e($destination['name']) ?></h2>
                     <p class="destination-description"><?= e($destination['description']) ?></p>
-                    <p class="destination-badge"><?= icon('moon') ?> Overnight stays on request</p>
-                    <a class="book-button" data-book="<?= e($id) ?>" href="/?book=<?= e($id) ?>">Let’s plan a visit <?= icon('diagonal') ?></a>
+                    <p class="destination-badge"><?= icon('moon') ?> <?= t('destination.overnight_badge') ?></p>
+                    <a class="book-button" data-book="<?= e($id) ?>" href="/?book=<?= e($id) ?>"><?= t('destination.book') ?> <?= icon('diagonal') ?></a>
                 </div>
             </article>
             <?php endforeach; ?>
         </div>
     </section>
-    <section class="final-cta reveal" aria-labelledby="cta-title"><div class="wrap final-cta-inner"><div><p class="eyebrow">MAKE ROOM FOR SOMETHING DIFFERENT</p><h2 id="cta-title">See you<br>out there<span aria-hidden="true">↗</span></h2></div><a class="button dark-button" href="#destinations">Explore Galana Farm <?= icon('diagonal') ?></a></div></section>
+    <section class="final-cta reveal" aria-labelledby="cta-title"><div class="wrap final-cta-inner"><div><p class="eyebrow"><?= t('cta.eyebrow') ?></p><h2 id="cta-title"><?= t('cta.title_html') ?><span aria-hidden="true">↗</span></h2></div><a class="button dark-button" href="#destinations"><?= t('hero.explore') ?> <?= icon('diagonal') ?></a></div></section>
 </main>
 <footer class="footer wrap">
-    <div class="footer-top"><div class="footer-brand"><img src="assets/nyumba-group.svg" alt="Nyumba Group" width="60" height="82"><div><strong>Visit Galana</strong><span>Places. People. Purpose.</span></div></div><div class="footer-links"><a href="#destinations">Galana Farm</a><a href="/privacy">Privacy notice</a></div></div>
-    <div class="footer-bottom"><span>© <?= date('Y') ?> Nyumba Group</span><span>Visit Galana · Day bookings</span></div>
+    <div class="footer-top"><div class="footer-brand"><img src="assets/nyumba-group.svg" alt="Nyumba Group" width="60" height="82"><div><strong>Visit Galana</strong><span><?= t('footer.tagline') ?></span></div></div><div class="footer-links"><a href="#destinations">Galana Farm</a><a href="/privacy"><?= t('footer.privacy') ?></a></div></div>
+    <div class="footer-bottom"><span>© <?= date('Y') ?> Nyumba Group</span><span><?= t('footer.product') ?></span></div>
 </footer>
 <dialog id="booking-dialog" aria-labelledby="<?= $confirmation ? 'confirmation-title' : 'booking-title' ?>" <?= $openForm || $confirmation ? 'open' : '' ?>>
-    <div class="dialog-toolbar"><span class="itinerary-label">YOUR NEXT ADVENTURE <span>/ VISIT GALANA</span></span><a role="button" href="/" class="close-button" aria-label="Close booking form"><?= icon('close') ?></a></div>
+    <div class="dialog-toolbar"><span class="itinerary-label"><?= t('booking.toolbar_html') ?></span><a role="button" href="/" class="close-button" aria-label="<?= t('booking.close') ?>"><?= icon('close') ?></a></div>
     <div class="dialog-shell">
-        <aside class="booking-aside"><img id="booking-image" src="assets/galana-placeholder.svg" alt="" width="500" height="800"><div class="aside-overlay"><p class="eyebrow">THE DESTINATION</p><h2 id="aside-destination"><?= e($destinations[$formLocation]['name']) ?></h2><p>Something different<br>to look forward to.</p><span><?= icon('leaf') ?> Visit Galana</span></div></aside>
+        <aside class="booking-aside"><img id="booking-image" src="assets/galana-placeholder.svg" alt="" width="500" height="800"><div class="aside-overlay"><p class="eyebrow"><?= t('booking.aside_eyebrow') ?></p><h2 id="aside-destination"><?= e($destinations[$formLocation]['name']) ?></h2><p><?= t('booking.aside_text_html') ?></p><span><?= icon('leaf') ?> Visit Galana</span></div></aside>
         <div class="booking-main">
             <div id="form-view" <?= $confirmation ? 'hidden' : '' ?>>
-                <p class="eyebrow dialog-eyebrow">LET’S PLAN YOUR VISIT</p><h2 id="booking-title">Make it a date.</h2><p class="dialog-subtitle">Your people. Your place. Your next day out.</p>
-                <div class="prototype-notice"><span class="status-dot"></span><span><strong>Visit bookings</strong> · Your visit is registered after submission.</span></div>
+                <p class="eyebrow dialog-eyebrow"><?= t('booking.eyebrow') ?></p><h2 id="booking-title"><?= t('booking.title') ?></h2><p class="dialog-subtitle"><?= t('booking.subtitle') ?></p>
+                <div class="prototype-notice"><span class="status-dot"></span><span><?= t('booking.notice_html') ?></span></div>
                 <form id="booking-form" method="post" action="/" novalidate>
                     <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>"><input type="hidden" name="submissionToken" value="<?= e($token) ?>">
                     <div id="error-summary" class="error-summary" role="alert" tabindex="-1" <?= $errors ? '' : 'hidden' ?>><?= e(implode(' ', $errors)) ?></div>
                     <div class="form-grid">
-                        <div class="field"><label for="full-name">Full name <span aria-hidden="true">*</span></label><input id="full-name" name="fullName" value="<?= e($input['fullName'] ?? '') ?>" type="text" autocomplete="name" maxlength="120" required placeholder="e.g. Alex Mwangi" aria-describedby="full-name-error"><span class="field-error" id="full-name-error"><?= e($errors['fullName'] ?? '') ?></span></div>
-                        <div class="field"><label for="organization">Organization (optional)</label><input id="organization" name="organization" value="<?= e($input['organization'] ?? '') ?>" type="text" autocomplete="organization" maxlength="120" placeholder="e.g. Mombasa Primary School" aria-describedby="organization-error"><span class="field-error" id="organization-error"><?= e($errors['organization'] ?? '') ?></span></div>
-                        <div class="field"><label for="phone">Phone number <span aria-hidden="true">*</span></label><input id="phone" name="phone" value="<?= e($input['phone'] ?? '') ?>" type="tel" autocomplete="tel" maxlength="24" required placeholder="e.g. +254 712 345 678" aria-describedby="phone-error"><span class="field-error" id="phone-error"><?= e($errors['phone'] ?? '') ?></span></div>
-                        <div class="field"><label for="email">Email address (optional)</label><input id="email" name="email" value="<?= e($input['email'] ?? '') ?>" type="email" autocomplete="email" maxlength="254" placeholder="e.g. alex@example.com" aria-describedby="email-error"><span class="field-error" id="email-error"><?= e($errors['email'] ?? '') ?></span></div>
+                        <div class="field"><label for="full-name"><?= t('booking.full_name') ?> <span aria-hidden="true">*</span></label><input id="full-name" name="fullName" value="<?= e($input['fullName'] ?? '') ?>" type="text" autocomplete="name" maxlength="120" required placeholder="<?= t('booking.full_name_example') ?>" aria-describedby="full-name-error"><span class="field-error" id="full-name-error"><?= e($errors['fullName'] ?? '') ?></span></div>
+                        <div class="field"><label for="organization"><?= t('booking.organization') ?></label><input id="organization" name="organization" value="<?= e($input['organization'] ?? '') ?>" type="text" autocomplete="organization" maxlength="120" placeholder="<?= t('booking.organization_example') ?>" aria-describedby="organization-error"><span class="field-error" id="organization-error"><?= e($errors['organization'] ?? '') ?></span></div>
+                        <div class="field"><label for="phone"><?= t('booking.phone') ?> <span aria-hidden="true">*</span></label><input id="phone" name="phone" value="<?= e($input['phone'] ?? '') ?>" type="tel" autocomplete="tel" maxlength="24" required placeholder="<?= t('booking.phone_example') ?>" aria-describedby="phone-error"><span class="field-error" id="phone-error"><?= e($errors['phone'] ?? '') ?></span></div>
+                        <div class="field"><label for="email"><?= t('booking.email') ?></label><input id="email" name="email" value="<?= e($input['email'] ?? '') ?>" type="email" autocomplete="email" maxlength="254" placeholder="<?= t('booking.email_example') ?>" aria-describedby="email-error"><span class="field-error" id="email-error"><?= e($errors['email'] ?? '') ?></span></div>
                         <input id="location" name="location" type="hidden" value="<?= e($formLocation) ?>">
-                        <?php foreach ($destinations as $id => $destination): ?><span hidden data-location-meta="<?= e($id) ?>" data-map-url="<?= e($mapLinks[$id]) ?>" data-route-image="<?= e($routeIllustrations[$id]['image']) ?>" data-route-alt="<?= e($routeIllustrations[$id]['alt']) ?>" data-name="<?= e($destination['name']) ?>"></span><?php endforeach; ?>
+                        <?php foreach ($destinations as $id => $destination): ?><span hidden data-location-meta="<?= e($id) ?>" data-map-url="<?= e($mapLinks[$id]) ?>" data-route-image="<?= e($routeIllustrations[$id]['image']) ?>" data-route-alt="<?= e($siteText->pick($routeIllustrations[$id]['alt'])) ?>" data-name="<?= e($destination['name']) ?>"></span><?php endforeach; ?>
                         <span class="field-error" id="location-error" hidden><?= e($errors['location'] ?? '') ?></span>
 
-                        <div class="field"><label for="visit-date">Visit date <span aria-hidden="true">*</span></label><input id="visit-date" name="visitDate" value="<?= e($input['visitDate'] ?? '') ?>" type="date" required aria-describedby="visit-date-error"><span class="field-error" id="visit-date-error"><?= e($errors['visitDate'] ?? '') ?></span></div>
-                        <div class="field"><label for="time-slot">Time slot <span aria-hidden="true">*</span></label><select id="time-slot" name="timeSlot" required aria-describedby="time-slot-error schedule-note"><option value="">Select a time</option><?php foreach ($schedule[$formLocation]['slots'] ?? [] as $time): ?><option value="<?= e($time) ?>" <?= ($input['timeSlot'] ?? '') === $time ? 'selected' : '' ?>><?= e(date('g:i a', strtotime($time))) ?></option><?php endforeach; ?></select><span class="field-error" id="time-slot-error"><?= e($errors['timeSlot'] ?? '') ?></span></div>
-                        <p class="schedule-note full" id="schedule-note"><?= icon('clock') ?> Africa/Nairobi · Provisional schedule; times are subject to review.</p>
-                        <div class="field full attendee-field"><div><label for="attendees">Number of attendees <span aria-hidden="true">*</span></label><p class="field-hint" id="attendee-hint">Include yourself in the total.</p></div><div><input id="attendees" name="attendees" type="number" min="1" step="1" value="<?= e($input['attendees'] ?? '1') ?>" required aria-describedby="attendee-hint attendees-error"><span class="field-error" id="attendees-error"><?= e($errors['attendees'] ?? '') ?></span></div></div>
+                        <div class="field"><label for="visit-date"><?= t('booking.visit_date') ?> <span aria-hidden="true">*</span></label><input id="visit-date" name="visitDate" value="<?= e($input['visitDate'] ?? '') ?>" type="date" required aria-describedby="visit-date-error"><span class="field-error" id="visit-date-error"><?= e($errors['visitDate'] ?? '') ?></span></div>
+                        <div class="field"><label for="time-slot"><?= t('booking.time_slot') ?> <span aria-hidden="true">*</span></label><select id="time-slot" name="timeSlot" required aria-describedby="time-slot-error schedule-note"><option value=""><?= t('booking.select_time') ?></option><?php foreach ($schedule[$formLocation]['slots'] ?? [] as $time): ?><option value="<?= e($time) ?>" <?= ($input['timeSlot'] ?? '') === $time ? 'selected' : '' ?>><?= e($siteText->time($time)) ?></option><?php endforeach; ?></select><span class="field-error" id="time-slot-error"><?= e($errors['timeSlot'] ?? '') ?></span></div>
+                        <p class="schedule-note full" id="schedule-note"><?= icon('clock') ?> <?= t('booking.schedule_note') ?></p>
+                        <div class="field full attendee-field"><div><label for="attendees"><?= t('booking.attendees') ?> <span aria-hidden="true">*</span></label><p class="field-hint" id="attendee-hint"><?= t('booking.attendees_hint') ?></p></div><div><input id="attendees" name="attendees" type="number" min="1" step="1" value="<?= e($input['attendees'] ?? '1') ?>" required aria-describedby="attendee-hint attendees-error"><span class="field-error" id="attendees-error"><?= e($errors['attendees'] ?? '') ?></span></div></div>
                     </div>
-                    <label class="checkbox-label"><input id="transport-requested" name="transportRequested" type="checkbox" aria-labelledby="transport-label" aria-describedby="transport-hint transport-requested-error" <?= ($input['transportRequested'] ?? '') === 'on' ? 'checked' : '' ?>><span class="checkbox-copy"><strong id="transport-label">Arrange transport for my visit</strong><span id="transport-hint">Transport is subject to availability. Our team will contact you to confirm arrangements.</span></span></label>
+                    <label class="checkbox-label"><input id="transport-requested" name="transportRequested" type="checkbox" aria-labelledby="transport-label" aria-describedby="transport-hint transport-requested-error" <?= ($input['transportRequested'] ?? '') === 'on' ? 'checked' : '' ?>><span class="checkbox-copy"><strong id="transport-label"><?= t('booking.transport') ?></strong><span id="transport-hint"><?= t('booking.transport_hint') ?></span></span></label>
                     <span class="field-error" id="transport-requested-error"><?= e($errors['transportRequested'] ?? '') ?></span>
-                    <div id="overnight-option" <?= ($input['location'] ?? '') === 'galana' ? '' : 'hidden' ?>><label class="checkbox-label"><input id="overnight" aria-describedby="overnight-error" name="overnight" type="checkbox" <?= ($input['overnight'] ?? '') === 'on' ? 'checked' : '' ?>><span class="checkbox-copy"><strong><?= icon('moon') ?> Stay overnight at Galana Farm</strong></span></label></div>
+                    <div id="overnight-option" <?= ($input['location'] ?? '') === 'galana' ? '' : 'hidden' ?>><label class="checkbox-label"><input id="overnight" aria-describedby="overnight-error" name="overnight" type="checkbox" <?= ($input['overnight'] ?? '') === 'on' ? 'checked' : '' ?>><span class="checkbox-copy"><strong><?= icon('moon') ?> <?= t('booking.overnight') ?></strong></span></label></div>
                     <span class="field-error" id="overnight-error"><?= e($errors['overnight'] ?? '') ?></span>
-                    <p class="privacy-note">Your name, email address, phone number and visit details are stored to record your visit. Booking emails and SMS may be sent to you and the Galana Farm team to coordinate your visit. <a href="/privacy" target="_blank">Privacy notice</a></p>
+                    <p class="privacy-note"><?= t('booking.privacy_note_html', ['privacy_url' => '/privacy']) ?></p>
                         <div class="destination-location">
                             <details id="inline-map">
-                                <summary>View illustrated route <span aria-hidden="true">+</span></summary>
+                                <summary><?= t('booking.route') ?> <span aria-hidden="true">+</span></summary>
                                 <?php $route = $routeIllustrations[$formLocation]; ?>
-                                <div id="inline-map-frame" class="inline-map-frame"><a id="route-image-link" href="<?= e($route['image']) ?>" target="_blank" rel="noopener noreferrer" aria-label="Open full-size route illustration in a new tab"><img id="route-image" src="<?= e($route['image']) ?>" alt="<?= e($route['alt']) ?>" width="1774" height="887" loading="lazy"></a><span class="route-image-hint">Illustrated route · Not to scale. Tap the image to enlarge.</span></div>
+                                <div id="inline-map-frame" class="inline-map-frame"><a id="route-image-link" href="<?= e($route['image']) ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= t('booking.route_open') ?>"><img id="route-image" src="<?= e($route['image']) ?>" alt="<?= e($siteText->pick($route['alt'])) ?>" width="1774" height="887" loading="lazy"></a><span class="route-image-hint"><?= t('booking.route_hint') ?></span></div>
                             </details>
-                            <a id="destination-map" href="<?= e($mapLinks[$formLocation]) ?>" target="_blank" rel="noopener noreferrer"><span><strong id="map-destination-name"><?= e($destinations[$formLocation]['name']) ?></strong><span class="map-action">Open in Google Maps · new tab</span></span><?= icon('diagonal') ?></a>
+                            <a id="destination-map" href="<?= e($mapLinks[$formLocation]) ?>" target="_blank" rel="noopener noreferrer"><span><strong id="map-destination-name"><?= e($destinations[$formLocation]['name']) ?></strong><span class="map-action"><?= t('booking.map_action') ?></span></span><?= icon('diagonal') ?></a>
                         </div>
-                    <button class="button submit-button" type="submit"><span id="submit-label">Book my visit</span><span class="spinner" hidden></span><?= icon('arrow', 'submit-arrow') ?></button>
-                    <p class="required-note">* Required fields. No ID or email address needed.</p>
+                    <button class="button submit-button" type="submit"><span id="submit-label"><?= t('booking.submit') ?></span><span class="spinner" hidden></span><?= icon('arrow', 'submit-arrow') ?></button>
+                    <p class="required-note"><?= t('booking.required_note') ?></p>
 
                 </form>
             </div>
-            <div id="confirmation-view" <?= $confirmation ? '' : 'hidden' ?>><div class="confirmation-icon"><?= icon('check') ?></div><p class="eyebrow">YOUR VISIT, AT A GLANCE</p><h2 id="confirmation-title" tabindex="-1">Request received.</h2><p class="confirmation-subtitle">We've sent your request to the Galana team. They'll confirm by email and SMS, usually within a day. Please don't travel until your visit is confirmed.</p><div class="confirmation-preview"><strong>Status: Awaiting confirmation</strong></div><div class="reference-label">BOOKING REFERENCE<strong><?= e($confirmation['reference'] ?? '') ?></strong></div><dl id="confirmation-details"><?php if ($confirmation): $rows = ['Name' => $confirmation['full_name'], 'Organization' => ($confirmation['organization'] ?? '') !== '' ? $confirmation['organization'] : 'Not provided', 'Email' => $confirmation['email'] ?? 'Not provided', 'Destination' => $schedule[$confirmation['destination']]['name'], 'Visit date' => $confirmation['visit_date'], 'Time' => $confirmation['booked_time'].' (Africa/Nairobi)', 'Attendees' => (string)$confirmation['attendees'], 'Transport' => !empty($confirmation['transport_requested']) ? 'Requested (subject to availability)' : 'Not requested', 'Phone' => '••• ••• '.substr($confirmation['phone'], -3)]; if ($confirmation['overnight']) $rows['Overnight stay'] = 'Requested'; foreach ($rows as $label => $value): ?><div><dt><?= e($label) ?></dt><dd><?= e($value) ?></dd></div><?php endforeach; endif; ?></dl><?php require __DIR__.'/../src/confirmation-contacts.php'; ?><button type="button" class="confirmation-close">Back to exploring</button></div>
+            <div id="confirmation-view" <?= $confirmation ? '' : 'hidden' ?>><div class="confirmation-icon"><?= icon('check') ?></div><p class="eyebrow"><?= t('confirmation.eyebrow') ?></p><h2 id="confirmation-title" tabindex="-1"><?= t('confirmation.title') ?></h2><p class="confirmation-subtitle"><?= t('confirmation.subtitle') ?></p><div class="confirmation-preview"><strong><?= t('confirmation.status') ?></strong></div><div class="reference-label"><?= t('confirmation.reference') ?><strong><?= e($confirmation['reference'] ?? '') ?></strong></div><dl id="confirmation-details"><?php if ($confirmation): $notProvided = $siteText->text('confirmation.not_provided'); $rows = ['name' => $confirmation['full_name'], 'organization' => ($confirmation['organization'] ?? '') !== '' ? $confirmation['organization'] : $notProvided, 'email' => $confirmation['email'] ?? $notProvided, 'destination' => $schedule[$confirmation['destination']]['name'], 'visit_date' => $confirmation['visit_date'], 'time' => $siteText->text('confirmation.time_zone', ['time' => $confirmation['booked_time']]), 'attendees' => (string)$confirmation['attendees'], 'transport' => $siteText->text(!empty($confirmation['transport_requested']) ? 'confirmation.transport_requested' : 'confirmation.transport_not_requested'), 'phone' => '••• ••• '.substr($confirmation['phone'], -3)]; if ($confirmation['overnight']) $rows['overnight'] = $siteText->text('confirmation.requested'); foreach ($rows as $label => $value): ?><div><dt><?= t('confirmation.'.$label) ?></dt><dd><?= e($value) ?></dd></div><?php endforeach; endif; ?></dl><?php require __DIR__.'/../src/confirmation-contacts.php'; ?><button type="button" class="confirmation-close"><?= t('confirmation.back') ?></button></div>
         </div>
     </div>
 </dialog>
 <dialog class="photo-lightbox" id="photo-lightbox" aria-labelledby="gallery-title">
-    <div class="gallery-header"><div><p class="eyebrow">MOMENTS FROM NYUMBA</p><h2 id="gallery-title"></h2></div><button type="button" id="gallery-close" aria-label="Close photo gallery"><?= icon('close') ?></button></div>
-    <div class="gallery-stage"><button type="button" id="gallery-previous" aria-label="Previous photograph">‹</button><img id="gallery-image" alt=""><button type="button" id="gallery-next" aria-label="Next photograph">›</button></div>
+    <div class="gallery-header"><div><p class="eyebrow"><?= t('gallery.eyebrow') ?></p><h2 id="gallery-title"></h2></div><button type="button" id="gallery-close" aria-label="<?= t('gallery.close') ?>"><?= icon('close') ?></button></div>
+    <div class="gallery-stage"><button type="button" id="gallery-previous" aria-label="<?= t('gallery.previous') ?>">‹</button><img id="gallery-image" alt=""><button type="button" id="gallery-next" aria-label="<?= t('gallery.next') ?>">›</button></div>
     <p id="gallery-count" aria-live="polite"></p>
-    <div id="gallery-thumbnails" class="gallery-thumbnails" aria-label="Choose a photograph"></div>
+    <div id="gallery-thumbnails" class="gallery-thumbnails" aria-label="<?= t('gallery.thumbnails') ?>"></div>
 </dialog>
-<noscript><div class="noscript-notice">Bookings work without JavaScript. Photo cycling requires JavaScript.</div></noscript>
+<noscript><div class="noscript-notice"><?= t('page.noscript') ?></div></noscript>
 </body>
 </html>

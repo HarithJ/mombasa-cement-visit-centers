@@ -16,6 +16,8 @@
     const choices = [...choose.querySelectorAll('button[data-language]')];
     const sound = intro.querySelector('.brand-intro-sound');
     const bar = intro.querySelector('.brand-intro-bar span');
+    // The site language's text from the server catalogue (see #site-text and src/Translator.php).
+    const {text} = JSON.parse(document.querySelector('#site-text').textContent);
     const behind = [...document.body.children].filter(element => element !== intro);
     let finished = false, started = false;
     const finish = fade => {
@@ -32,7 +34,7 @@
     };
     const showSound = () => {
       sound.classList.toggle('is-muted', video.muted);
-      sound.setAttribute('aria-label', video.muted ? 'Unmute the film' : 'Mute the film');
+      sound.setAttribute('aria-label', text[video.muted ? 'film.unmute' : 'film.mute']);
     };
     // Suggest the language chosen last time, else the first of the browser's languages we have a dub in, else English.
     const byCode = code => choices.find(choice => choice.dataset.language === code);

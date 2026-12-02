@@ -35,6 +35,10 @@ Phone policy: 7–15 digits, optional leading +, spaces, parentheses and hyphens
 
 Supplied photos are optimized copies, with unchanged originals: fifteen Galana Farm images. To change photos, edit `config/photo-manifest.json` (source file in `galana/`, plus a numbered `asset` name) and run `bin/build-photos.py` (needs Pillow); adding or deleting a file in `galana/` alone changes nothing on the site. Photographs cycle every five seconds, with a pause/resume control and progress rings around the gallery buttons. Destination photographs have no numbered badges. Opening a photo launches a gallery with thumbnails, previous/next buttons and arrow-key navigation. Reduced motion disables automatic cycling. Manrope uses the bundled SIL Open Font License across headings and interface text. Final contact details and operational copy remain owner handoff items; official Nyumba links are used rather than invented contact details.
 
+## Site text
+
+The homepage and booking dialog take their visible text from a catalogue per site language: `lang/{code}.php`, a plain PHP array of short keys (such as `booking.submit`) mapped to text, read through `src/Translator.php`. English (`lang/en.php`) is the source; its header comment explains the key, placeholder, plural, markup and date conventions. A key missing from another language shows the English text. Text kept in configuration (route illustration and photo alt text) holds one value per language, `['en' => ..., 'fr' => ...]`, with the same English fallback. The browser scripts get their text from the page's `#site-text` JSON, so they hold no visitor wording of their own. `php tests/translation.test.php` fails when any language catalogue lacks a key English has, or uses a placeholder English doesn't.
+
 ## Development-only browser tests
 
 ```sh

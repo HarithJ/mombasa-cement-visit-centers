@@ -7,6 +7,10 @@ require_once __DIR__.'/BookingStore.php';
 require_once __DIR__.'/DayBooking.php';
 require_once __DIR__.'/Schedule.php';
 require_once __DIR__.'/EmailDispatch.php';
+require_once __DIR__.'/Translator.php';
+// Visitor text comes from the site language's catalogue (English unless the front controller set another).
+$siteLanguage ??= 'en';
+$siteText = new Translator($siteLanguage);
 $schedule = Schedule::load();
 ini_set('session.use_strict_mode', '1');
 if ($sessionPath = getenv('BOOKING_SESSION_PATH')) session_save_path($sessionPath);
@@ -23,11 +27,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') EmailDispatch::afterResponse($dbPath)
 $newToken = fn() => bin2hex(random_bytes(32));
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $openForm = true;
-    [$input, $errors] = DayBooking::validate($_POST, $schedule);
+    [$input, $errors] = DayBooking::validate($_POST, $schedule, $siteLanguage);
     $csrf = is_string($_POST['csrf'] ?? null) ? $_POST['csrf'] : '';
     $token = is_string($_POST['submissionToken'] ?? null) ? $_POST['submissionToken'] : '';
     if (!hash_equals($_SESSION['csrf'], $csrf) || !isset($_SESSION['tokens'][$token])) {
-        http_response_code(403); $errors['_form'] = 'This form has expired. Please review your details and submit again.';
+        http_response_code(403); $errors['_form'] = $siteText->text('booking.error.expired');
         $token = $newToken(); $_SESSION['tokens'][$token] = true;
     } elseif (!$errors) {
         try {
@@ -37,7 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             header('Location: /?confirmation=1', true, 303); exit;
         } catch (Throwable $error) {
             error_log('Nyumba booking storage failure: '.get_class($error));
-            http_response_code(503); $errors['_form'] = 'We could not save your visit. Your details are still here; please try again. No confirmation has been issued.';
+            http_response_code(503); $errors['_form'] = $siteText->text('booking.error.not_saved');
         }
     } else http_response_code(422);
 } else {
@@ -51,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // A confirmation for a destination no longer offered is not shown again.
             if ($confirmation && !isset($schedule[$confirmation['destination']])) $confirmation = null;
         }
-        catch (Throwable $error) { http_response_code(503); $errors['_form'] = 'Your confirmation is temporarily unavailable. Please try refreshing.'; }
+        catch (Throwable $error) { http_response_code(503); $errors['_form'] = $siteText->text('booking.error.confirmation_unavailable'); }
     }
 }
 $webState = ['input' => $input, 'errors' => $errors, 'confirmation' => $confirmation, 'openForm' => $openForm];
