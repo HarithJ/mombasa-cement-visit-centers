@@ -122,6 +122,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
     <link rel="icon" href="/assets/nyumba-group.svg" type="image/svg+xml">
     <link rel="stylesheet" href="<?= asset('style.css') ?>">
     <link rel="stylesheet" href="<?= asset('travel.css') ?>">
+    <link rel="stylesheet" href="<?= asset('language-menu.css') ?>">
 <?php if ($brandIntro): ?>
     <link rel="stylesheet" href="<?= asset('brand-intro.css') ?>">
     <script src="<?= asset('brand-intro.js') ?>"></script>
@@ -131,6 +132,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
     <script id="site-text" type="application/json"><?= json_encode($scriptText, JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
     <script id="destination-config" type="application/json"><?= json_encode($schedule, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?></script>
     <script src="<?= asset('app.js') ?>" defer></script>
+    <script src="<?= asset('language-menu.js') ?>" defer></script>
 </head>
 <body>
 <?php if ($brandIntro): ?>
@@ -156,6 +158,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
 
 
         </div>
+<?php require __DIR__.'/../src/views/language-menu.php'; ?>
     </div>
 </header>
 <main>

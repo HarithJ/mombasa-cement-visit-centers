@@ -21,6 +21,9 @@ return [
     'film.unmute' => 'Unmute the film',
     'film.choose_language' => 'Choose a language for the film',
 
+    // Header language menu (the languages themselves are named in their own words, from config/brand-video.php)
+    'language_menu.label' => 'Language',
+
     // Homepage
     'page.skip_link' => 'Skip to Galana Farm',
     'page.noscript' => 'Bookings work without JavaScript. Photo cycling requires JavaScript.',

@@ -43,6 +43,8 @@ The address decides the language: English is unprefixed (`/`, `/privacy`), every
 
 A booking keeps its booking language: the site language of the address its form was posted to (`/fr/` books in French), set by the server and never taken from a posted field. Migration `023-booking-language.sql` adds `bookings.language`; earlier bookings read as English. On `/fr/` the form's errors, time slots, dates and confirmation are French, dates built from the catalogue's month and weekday names rather than PHP's `intl`. Staff see each booking's language, by its English name, in the admin list, the booking page and the CSV export. `node tests/booking-language.test.mjs` covers this.
 
+A language menu in the homepage header (`src/views/language-menu.php`) lists every offered language in its own words, as plain links to the same page and query string in that language, with the current one marked. It is a `<details>` disclosure, so it works without JavaScript; `public/assets/language-menu.js` also remembers the choice as the brand film's language and closes the menu on Escape or a click elsewhere. `node tests/language-menu.test.mjs` covers it, including without JavaScript and at phone width.
+
 ## Development-only browser tests
 
 ```sh
