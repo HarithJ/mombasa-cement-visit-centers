@@ -62,6 +62,17 @@ try {
     }
     check((new Translator('en'))->text('booking.submit') === 'Book my visit', 'The English catalogue is in lang/en.php');
     echo "PASS every site language catalogue has all the English text\n";
+    // The privacy notice is legal text, so every translation says whether a native speaker has reviewed it yet
+    // (the convention is in lang/en.php's header).
+    $unreviewed = [];
+    foreach (glob(__DIR__.'/../lang/*.php') as $file) {
+        if (basename($file) === 'en.php') continue;
+        $source = file_get_contents($file);
+        $flagged = preg_match('#^\s*// NATIVE REVIEW NEEDED: legal text$#m', $source);
+        check($flagged || preg_match('#^\s*// NATIVE REVIEWED: \S.*, \d{4}-\d{2}-\d{2}$#m', $source), basename($file).' must mark its privacy text as needing or having had native review');
+        if ($flagged) $unreviewed[] = basename($file, '.php');
+    }
+    echo 'PASS every translated privacy notice is marked for native review'.($unreviewed ? ' (awaiting review: '.implode(', ', $unreviewed).')' : '')."\n";
 } finally {
     array_map('unlink', glob("$dir/*.php")); rmdir($dir);
 }

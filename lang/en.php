@@ -8,6 +8,9 @@ declare(strict_types=1);
 //   and a language adds the forms it needs (Arabic: zero, one, two, few, many, other). {count} is always filled.
 // - Only keys ending in _html may contain markup; all other text, and every filled value, is escaped.
 // - "Visit Galana", "Galana Farm" and "Nyumba Group" are brand names: other languages keep them as they are.
+// - privacy.* keys are the privacy notice, a legal text: a native speaker must review every translation of them.
+//   Until then a language file opens its privacy section with the line "// NATIVE REVIEW NEEDED: legal text";
+//   the reviewer replaces it with "// NATIVE REVIEWED: {who}, {Y-m-d}". tests/translation.test.php requires one.
 return [
     // Page head
     'meta.title' => 'Visit Galana — A visit that means more',
@@ -148,6 +151,52 @@ return [
     'confirmation.back' => 'Back to exploring',
     'contacts.title' => 'Questions about your visit?',
     'contacts.text' => 'Contact your destination team for help with your visit.',
+
+    // Privacy notice (/privacy). Legal text: every translation of these keys needs a native speaker's review (see the
+    // header). Provider names (Google Cloud, Resend, Africa’s Talking) stay as they are.
+    'privacy.title' => 'Privacy notice — Visit Galana',
+    'privacy.logo_alt' => 'Nyumba Group home',
+    'privacy.header' => 'Privacy notice.',
+    'privacy.eyebrow' => 'YOUR DETAILS, YOUR RIGHTS',
+    'privacy.heading' => 'How we use your information.',
+    'privacy.intro' => 'This notice explains what Nyumba Group collects when you book a visit on this website, why we collect it, and the choices you have. We process personal data in line with Kenya’s Data Protection Act, 2019.',
+    'privacy.updated' => 'Last updated {date}',
+    'privacy.who.heading' => 'Who we are',
+    'privacy.who.text' => 'Nyumba Group is responsible for (the “data controller” of) the information collected on this website. It is used to arrange visits to Galana Farm.',
+    'privacy.collect.heading' => 'What we collect',
+    'privacy.collect.booking_html' => '<strong>Booking details:</strong> your full name, phone number, and, if you provide them, your email address and organization.',
+    'privacy.collect.visit_html' => '<strong>Visit details:</strong> date and time, number of attendees, whether you requested transport, and whether you requested an overnight stay.',
+    'privacy.collect.feedback_html' => '<strong>Feedback:</strong> if you answer our post-visit feedback request, whether you attended, your rating and any comments. Feedback is linked to your booking.',
+    'privacy.collect.technical_html' => '<strong>Technical data:</strong> our web server records IP addresses and request details in standard logs for security and troubleshooting.',
+    'privacy.collect.limits' => 'We do not ask for ID numbers, payment details or sensitive personal data. Please do not include such information in free-text fields.',
+    'privacy.use.heading' => 'Why we use it',
+    'privacy.use.booking' => 'To register your visit and send you a booking confirmation by email or SMS.',
+    'privacy.use.team' => 'To let the Galana Farm team prepare for your visit, contact you about it, and arrange transport or accommodation you request.',
+    'privacy.use.feedback' => 'To invite you to give feedback after your visit and use it to improve future visits.',
+    'privacy.use.security' => 'To keep the website secure and working.',
+    'privacy.use.basis' => 'We use your information because it is needed to arrange the visit you asked for, and for our legitimate interest in improving visits and keeping the site secure. We do not sell your information or use it for marketing.',
+    'privacy.share.heading' => 'Who we share it with',
+    'privacy.share.team_html' => '<strong>The Galana Farm team</strong>, who receive your booking details by email and SMS.',
+    'privacy.share.hosting_html' => '<strong>Google Cloud</strong>, which hosts this website and its database in Johannesburg, South Africa.',
+    'privacy.share.email_html' => '<strong>Resend</strong>, which delivers our booking and feedback emails and may process email data in the United States.',
+    'privacy.share.sms_html' => '<strong>Africa’s Talking</strong>, which delivers our booking SMS messages.',
+    'privacy.share.safeguards' => 'These providers act on our instructions and are bound by contractual data protection terms. Because some of them process data outside Kenya, we rely on those safeguards for transfers, as the Data Protection Act requires. We may also disclose information where the law requires it.',
+    'privacy.cookies.heading' => 'Cookies',
+    'privacy.cookies.text' => 'This website uses only a strictly necessary session cookie, which protects the booking form from misuse. We do not use analytics, advertising or tracking cookies. The “Open in Google Maps” link takes you to Google’s website, which has its own privacy policy.',
+    'privacy.protect.heading' => 'How we protect it',
+    'privacy.protect.text' => 'The website uses encrypted HTTPS connections. Booking data is stored in a private database that is not reachable from the web, and only authorized staff can view it.',
+    'privacy.rights.heading' => 'Your rights',
+    'privacy.rights.intro' => 'Under the Data Protection Act, 2019, you have the right to:',
+    'privacy.rights.informed' => 'be informed about how your data is used;',
+    'privacy.rights.access' => 'access the personal data we hold about you;',
+    'privacy.rights.correct' => 'ask us to correct inaccurate data or delete data we no longer need;',
+    'privacy.rights.object' => 'object to our use of your data.',
+    'privacy.rights.request' => 'To make a request, contact the Galana Farm team listed in your booking confirmation and quote your booking reference. We may need to confirm your identity before acting on a request.',
+    'privacy.rights.complaint_html' => 'If you are unhappy with how we handle your information, you can complain to the <a href="https://www.odpc.go.ke/" target="_blank" rel="noopener noreferrer">Office of the Data Protection Commissioner</a>.',
+    'privacy.children.heading' => 'Children',
+    'privacy.children.text' => 'Visits should be booked by an adult. If you book for a group that includes children, we only record the number of attendees, not their names.',
+    'privacy.back' => 'Back to Visit Galana',
+    'privacy.footer' => 'Nyumba Group · Building better visits, together.',
 
     // Counts, for pages and messages that say how many
     'count.people' => ['one' => '{count} person', 'other' => '{count} people'],
