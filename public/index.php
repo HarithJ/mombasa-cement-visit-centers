@@ -45,6 +45,9 @@ $routeIllustrations = require __DIR__.'/../config/route-illustrations.php';
 $photoDescriptions = require __DIR__.'/../config/photo-descriptions.php';
 // The brand film plays on every page load before the page can be used; BRAND_INTRO_ENABLED=0 turns it off (tests do).
 $brandIntro = getenv('BRAND_INTRO_ENABLED') !== '0';
+// The film is dubbed into several languages and served from Google Cloud Storage (see config/brand-video.php).
+$brandVideo = require __DIR__.'/../config/brand-video.php';
+$brandVideoBase = rtrim(getenv('BRAND_VIDEO_BASE_URL') ?: 'https://storage.googleapis.com/'.$brandVideo['bucket'].'/'.$brandVideo['folder'], '/');
 // Link previews (WhatsApp, social apps) need absolute URLs, so they use the canonical site URL when it is configured.
 require_once __DIR__.'/../src/SiteUrl.php';
 try { $siteUrl = SiteUrl::canonical(); } catch (RuntimeException) { $siteUrl = null; }
@@ -109,7 +112,15 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
 <?php if ($brandIntro): ?>
 <div class="brand-intro" id="brand-intro" role="dialog" aria-modal="true" aria-label="Galana brand film" hidden>
     <div class="brand-intro-player">
-        <div class="brand-intro-screen"><video class="brand-intro-video" data-src="assets/video/brand-video.mp4" poster="assets/video/brand-video-poster.webp" playsinline preload="none"></video><div class="brand-intro-bar" aria-hidden="true"><span></span></div><button class="brand-intro-sound" type="button" aria-label="Mute the film"><?= icon('sound-on', 'brand-intro-sound-on') ?><?= icon('sound-off', 'brand-intro-sound-off') ?></button><button class="brand-intro-play" type="button" hidden>Play the film</button></div>
+        <div class="brand-intro-screen"><video class="brand-intro-video" poster="assets/video/brand-video-poster.webp" playsinline preload="none"></video><div class="brand-intro-bar" aria-hidden="true"><span></span></div><button class="brand-intro-sound" type="button" aria-label="Mute the film" hidden><?= icon('sound-on', 'brand-intro-sound-on') ?><?= icon('sound-off', 'brand-intro-sound-off') ?></button>
+            <div class="brand-intro-choose" role="group" aria-label="Choose a language for the film">
+                <div class="brand-intro-languages">
+<?php foreach ($brandVideo['languages'] as $code => $language): ?>
+                    <button type="button" lang="<?= e($code) ?>" data-language="<?= e($code) ?>" data-src="<?= e($brandVideoBase.'/brand-video-'.$code.'-'.$brandVideo['version'].'.mp4') ?>"><?= e($language['label']) ?></button>
+<?php endforeach; ?>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 <?php endif; ?>
