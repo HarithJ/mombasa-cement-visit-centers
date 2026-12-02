@@ -56,6 +56,20 @@ check(BookingSms::decisionMessage($french, $user, 'rejected', false) === 'Bonjou
 check(str_contains(BookingSms::decisionMessage($french, $user, 'rejected', true), 'nous ne pouvons plus vous accueillir pour votre visite'), 'French reversed rejection SMS');
 check(BookingSms::adminMessage($withExtras) === 'New visit request: Alex Martin, Galana Farm, 1 May 2099 at 9:00 am EAT, 3 people, transport, overnight, books in French. Awaiting confirmation; see your email to accept or reject. Ref NY-TEST.', 'Staff SMS stays English and names the language');
 check(!str_contains(BookingSms::adminMessage($english), 'books in'), 'English bookings add nothing to the staff SMS');
+// Latin-script drafts keep their SMS in the GSM 7-bit alphabet (UCS-2 would cut a part to 70 characters), and
+// none is left in English.
+$gsm = '@£$¥èéùìòÇ'."\n".'ØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà^{}\[~]|€';
+$gsmChars = mb_str_split($gsm);
+foreach (['sw', 'es', 'de', 'it'] as $language) {
+    $booking = ['language' => $language, 'overnight' => 1, 'transport_requested' => 1] + $english;
+    $texts = [BookingSms::visitorMessage($english + ['language' => $language]), BookingSms::visitorMessage($booking),
+        BookingSms::decisionMessage($booking, $user, 'confirmed', false), BookingSms::decisionMessage($booking, $user, 'rejected', true)];
+    foreach ($texts as $text) {
+        $stray = array_diff(mb_str_split($text), $gsmChars);
+        check($stray === [], "$language SMS outside the GSM alphabet (".implode(' ', array_unique($stray))."): $text");
+        check(!preg_match('/\b(Hi|thanks|confirmed|sorry)\b/', $text), "$language SMS still in English: $text");
+    }
+}
 // A language without a catalogue (stored by hand, say) still gets a message: English.
 check(str_starts_with(BookingSms::visitorMessage($english + ['language' => 'xx']), 'Hi Alex Martin, thanks'), 'Unknown language falls back to English');
 

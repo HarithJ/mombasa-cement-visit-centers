@@ -62,6 +62,19 @@ try {
     }
     check((new Translator('en'))->text('booking.submit') === 'Book my visit', 'The English catalogue is in lang/en.php');
     echo "PASS every site language catalogue has all the English text\n";
+    // Each draft writes Friday 1 May 2099 its own way (CLDR patterns: German day with a period, Spanish "de").
+    $dates = [
+        'sw' => ['1 Mei 2099', '1 Mei 2099', 'Ijumaa, 1 Mei 2099', '16:00'],
+        'es' => ['1 de mayo de 2099', '1 may 2099', 'vie, 1 may 2099', '16:00'],
+        'de' => ['1. Mai 2099', '1. Mai 2099', 'Fr., 1. Mai 2099', '16:00'],
+        'it' => ['1 maggio 2099', '1 mag 2099', 'ven 1 mag 2099', '16:00'],
+    ];
+    foreach ($dates as $language => [$long, $short, $weekday, $time]) {
+        $t = new Translator($language);
+        $written = [$t->date('2099-05-01'), $t->date('2099-05-01', 'short'), $t->date('2099-05-01', 'weekday'), $t->time('16:00')];
+        check($written === [$long, $short, $weekday, $time], "$language dates and times: ".implode(' | ', $written));
+    }
+    echo "PASS Kiswahili, Spanish, German and Italian write dates with their own names and patterns\n";
     // The privacy notice is legal text, so every translation says whether a native speaker has reviewed it yet
     // (the convention is in lang/en.php's header).
     $unreviewed = [];
