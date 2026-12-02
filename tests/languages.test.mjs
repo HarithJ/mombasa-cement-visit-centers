@@ -38,9 +38,9 @@ try {
   assert.equal((await get('/fr/privacy')).status, 200);
   console.log('PASS unknown prefixes and prefixed staff pages are not found; staff pages work unprefixed');
 
-  // Only languages with a catalogue are offered, so today that is English, French and Arabic, in the film's order.
+  // Only languages with a catalogue are offered, so today that is English, French, Arabic, Hindi and Chinese, in the film's order.
   const links = html => [...head(html).matchAll(/<link rel="(alternate|canonical)"(?: hreflang="([^"]+)")? href="([^"]+)">/g)].map(([, rel, lang, href]) => `${rel} ${lang ?? '-'} ${href}`);
-  const alternates = ['alternate en https://example.com/', 'alternate fr https://example.com/fr/', 'alternate ar https://example.com/ar/', 'alternate x-default https://example.com/'];
+  const alternates = ['alternate en https://example.com/', 'alternate fr https://example.com/fr/', 'alternate ar https://example.com/ar/', 'alternate hi https://example.com/hi/', 'alternate zh https://example.com/zh/', 'alternate x-default https://example.com/'];
   assert.deepEqual(links(frenchHtml), ['canonical - https://example.com/fr/', ...alternates]);
   assert.deepEqual(links(await (await get('/?book=galana')).text()), ['canonical - https://example.com/', ...alternates]);
   assert.match(head(frenchHtml), /<meta property="og:url" content="https:\/\/example.com\/fr\/">/);
