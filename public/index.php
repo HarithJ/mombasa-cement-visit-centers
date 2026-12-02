@@ -1,22 +1,32 @@
 <?php
 declare(strict_types=1);
-if (preg_match('#^/admin(?:/|$)#', parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '')) { require __DIR__.'/../src/admin-web.php'; exit; }
+require_once __DIR__.'/../src/SiteLanguage.php';
+// The address decides the site language: /fr/... is French, unprefixed is English (src/SiteLanguage.php).
+// $sitePath is the address without its language prefix; the pages below route on it.
+$siteRoute = SiteLanguage::route($_SERVER['REQUEST_URI']);
+if (isset($siteRoute['redirect'])) { header('Location: '.$siteRoute['redirect'], true, 301); exit; }
+['language' => $siteLanguage, 'path' => $sitePath] = $siteRoute;
+// Staff pages (admin, sign-in, decisions) are English only and never take a prefix: /fr/admin is not a page.
+if ($siteLanguage === 'en' && preg_match('#^/admin(?:/|$)#', $sitePath)) { require __DIR__.'/../src/admin-web.php'; exit; }
 $uiVersion = 'v3';
-if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/feedback') { require __DIR__.'/../src/feedback-web.php'; exit; }
-if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/decide') { require __DIR__.'/../src/decide-web.php'; exit; }
-if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/privacy') { require __DIR__.'/../src/privacy-web.php'; exit; }
+if ($sitePath === '/feedback') { require __DIR__.'/../src/feedback-web.php'; exit; }
+if ($siteLanguage === 'en' && $sitePath === '/decide') { require __DIR__.'/../src/decide-web.php'; exit; }
+if ($sitePath === '/privacy') { require __DIR__.'/../src/privacy-web.php'; exit; }
 require __DIR__.'/../src/web.php';
+// Asset and photo URLs are absolute, so they still resolve on a prefixed page such as /fr/.
 // Stylesheets and scripts carry a hash of their contents, so browsers fetch a fresh copy after each deploy
 // instead of reusing a cached old one (the server sends no Cache-Control for static files).
-function asset(string $file): string { return 'assets/'.$file.'?v='.substr(md5_file(__DIR__.'/assets/'.$file) ?: '', 0, 8); }
+function asset(string $file): string { return '/assets/'.$file.'?v='.substr(md5_file(__DIR__.'/assets/'.$file) ?: '', 0, 8); }
 function e(string $value): string { return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 // Catalogue text in the site language, already escaped for the page (web.php sets $siteText).
 function t(string $key, array $values = []): string { global $siteText; return $siteText->html($key, $values); }
+// A visitor page's address in the site language: siteLink('/privacy') is /fr/privacy on a French page. Not escaped.
+function siteLink(string $path, string $query = ''): string { global $siteLanguage; return SiteLanguage::url($siteLanguage, $path, $query); }
 function photoVariants(string $path): array {
     $variants = [];
     foreach ([360, 720, 1024] as $width) {
         $variant = dirname($path).'/responsive/'.pathinfo($path, PATHINFO_FILENAME).'-'.$width.'.webp';
-        if (is_file(__DIR__.'/'.$variant)) $variants[$width] = $variant;
+        if (is_file(__DIR__.$variant)) $variants[$width] = $variant;
     }
     return $variants;
 }
@@ -64,9 +74,9 @@ foreach ($destinations as $id => &$destination) {
     // A destination can list the photographs to show; listing one shows it still, without a gallery.
     if (isset($destination['photos'])) $files = array_values(array_filter($files, fn($path) => in_array(basename($path), $destination['photos'], true)));
     $destination['still'] = count($files) === 1;
-    $destination['images'] = array_map(fn($path) => 'assets/photos/'.$id.'/'.basename($path), $files);
+    $destination['images'] = array_map(fn($path) => '/assets/photos/'.$id.'/'.basename($path), $files);
     $destination['placeholder'] = !$files;
-    if (!$files) $destination['images'] = ['assets/galana-placeholder.svg', 'assets/galana-placeholder.svg'];
+    if (!$files) $destination['images'] = ['/assets/galana-placeholder.svg', '/assets/galana-placeholder.svg'];
     if (count($destination['images']) === 1) $destination['images'][] = $destination['images'][0];
     $destination['variants'] = array_map('photoVariants', $destination['images']);
 }
@@ -82,7 +92,7 @@ $scriptText = ['language' => $siteLanguage, 'text' => $siteText->script(['film.'
 $formLocation = isset($destinations[$confirmation['destination'] ?? $input['location'] ?? '']) ? ($confirmation['destination'] ?? $input['location']) : 'galana';
 ?>
 <!doctype html>
-<html lang="en">
+<html lang="<?= e($siteLanguage) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -92,7 +102,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
     <meta property="og:title" content="<?= t('meta.share_title') ?>">
     <meta property="og:description" content="<?= t('meta.description') ?>">
 <?php if ($siteUrl): ?>
-    <meta property="og:url" content="<?= e($siteUrl) ?>/">
+    <meta property="og:url" content="<?= e($siteUrl.SiteLanguage::url($siteLanguage)) ?>">
     <meta property="og:image" content="<?= e($siteUrl) ?>/assets/share-card.jpg">
     <meta property="og:image:type" content="image/jpeg">
     <meta property="og:image:width" content="1200">
@@ -103,7 +113,13 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
     <meta name="robots" content="noindex, nofollow">
     <meta name="theme-color" content="#173f35">
     <title><?= t('meta.title') ?></title>
-    <link rel="icon" href="assets/nyumba-group.svg" type="image/svg+xml">
+<?php // Every language version of the homepage, English as the default; absolute when the site URL is configured. ?>
+    <link rel="canonical" href="<?= e(($siteUrl ?? '').SiteLanguage::url($siteLanguage)) ?>">
+<?php foreach (SiteLanguage::offered() as $code): ?>
+    <link rel="alternate" hreflang="<?= e($code) ?>" href="<?= e(($siteUrl ?? '').SiteLanguage::url($code)) ?>">
+<?php endforeach; ?>
+    <link rel="alternate" hreflang="x-default" href="<?= e(($siteUrl ?? '').SiteLanguage::url('en')) ?>">
+    <link rel="icon" href="/assets/nyumba-group.svg" type="image/svg+xml">
     <link rel="stylesheet" href="<?= asset('style.css') ?>">
     <link rel="stylesheet" href="<?= asset('travel.css') ?>">
 <?php if ($brandIntro): ?>
@@ -120,7 +136,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
 <?php if ($brandIntro): ?>
 <div class="brand-intro" id="brand-intro" role="dialog" aria-modal="true" aria-label="<?= t('film.label') ?>" hidden>
     <div class="brand-intro-player">
-        <div class="brand-intro-screen"><video class="brand-intro-video" poster="assets/video/brand-video-poster.webp" playsinline preload="none"></video><div class="brand-intro-bar" aria-hidden="true"><span></span></div><button class="brand-intro-sound" type="button" aria-label="<?= t('film.mute') ?>" hidden><?= icon('sound-on', 'brand-intro-sound-on') ?><?= icon('sound-off', 'brand-intro-sound-off') ?></button>
+        <div class="brand-intro-screen"><video class="brand-intro-video" poster="/assets/video/brand-video-poster.webp" playsinline preload="none"></video><div class="brand-intro-bar" aria-hidden="true"><span></span></div><button class="brand-intro-sound" type="button" aria-label="<?= t('film.mute') ?>" hidden><?= icon('sound-on', 'brand-intro-sound-on') ?><?= icon('sound-off', 'brand-intro-sound-off') ?></button>
             <div class="brand-intro-choose" role="group" aria-label="<?= t('film.choose_language') ?>">
                 <div class="brand-intro-languages">
 <?php foreach ($brandVideo['languages'] as $code => $language): ?>
@@ -136,7 +152,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
 <header class="header">
     <div class="header-inner">
         <div class="brand-lockup" aria-label="Nyumba Group">
-            <img class="group-logo" src="assets/nyumba-group.svg" alt="Nyumba Group" width="56" height="76">
+            <img class="group-logo" src="/assets/nyumba-group.svg" alt="Nyumba Group" width="56" height="76">
 
 
         </div>
@@ -145,7 +161,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
 <main>
     <section class="visit-hero" aria-labelledby="hero-title">
         <div class="explorer-hero">
-            <img class="explorer-landscape" src="assets/photos/galana/01-farm.webp" srcset="assets/photos/galana/responsive/01-farm-720.webp 720w, assets/photos/galana/responsive/01-farm-1024.webp 1024w, assets/photos/galana/01-farm.webp 1600w" sizes="100vw" alt="<?= t('hero.photo_alt') ?>" width="1600" height="900" fetchpriority="high">
+            <img class="explorer-landscape" src="/assets/photos/galana/01-farm.webp" srcset="/assets/photos/galana/responsive/01-farm-720.webp 720w, /assets/photos/galana/responsive/01-farm-1024.webp 1024w, /assets/photos/galana/01-farm.webp 1600w" sizes="100vw" alt="<?= t('hero.photo_alt') ?>" width="1600" height="900" fetchpriority="high">
             <div class="explorer-shade"></div>
             <div class="explorer-intro wrap"><div class="explorer-heading"><h1 id="hero-title">Visit<br>Galana<span class="hero-spark" aria-hidden="true">✳</span></h1><ul class="explorer-pillars" aria-label="<?= t('hero.pillars_label') ?>"><li><?= t('hero.pillar.soil_health') ?></li><li><?= t('hero.pillar.wildlife') ?></li><li><?= t('hero.pillar.agriculture') ?></li><li><?= t('hero.pillar.agro_tourism') ?></li></ul></div><div class="explorer-promise"><a class="explorer-button" href="#destinations"><?= t('hero.explore') ?> <?= icon('diagonal') ?></a></div></div>
         </div>
@@ -171,7 +187,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
                     <h2><?= e($destination['name']) ?></h2>
                     <p class="destination-description"><?= e($destination['description']) ?></p>
                     <p class="destination-badge"><?= icon('moon') ?> <?= t('destination.overnight_badge') ?></p>
-                    <a class="book-button" data-book="<?= e($id) ?>" href="/?book=<?= e($id) ?>"><?= t('destination.book') ?> <?= icon('diagonal') ?></a>
+                    <a class="book-button" data-book="<?= e($id) ?>" href="<?= e(siteLink('/', 'book='.$id)) ?>"><?= t('destination.book') ?> <?= icon('diagonal') ?></a>
                 </div>
             </article>
             <?php endforeach; ?>
@@ -180,18 +196,18 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
     <section class="final-cta reveal" aria-labelledby="cta-title"><div class="wrap final-cta-inner"><div><p class="eyebrow"><?= t('cta.eyebrow') ?></p><h2 id="cta-title"><?= t('cta.title_html') ?><span aria-hidden="true">↗</span></h2></div><a class="button dark-button" href="#destinations"><?= t('hero.explore') ?> <?= icon('diagonal') ?></a></div></section>
 </main>
 <footer class="footer wrap">
-    <div class="footer-top"><div class="footer-brand"><img src="assets/nyumba-group.svg" alt="Nyumba Group" width="60" height="82"><div><strong>Visit Galana</strong><span><?= t('footer.tagline') ?></span></div></div><div class="footer-links"><a href="#destinations">Galana Farm</a><a href="/privacy"><?= t('footer.privacy') ?></a></div></div>
+    <div class="footer-top"><div class="footer-brand"><img src="/assets/nyumba-group.svg" alt="Nyumba Group" width="60" height="82"><div><strong>Visit Galana</strong><span><?= t('footer.tagline') ?></span></div></div><div class="footer-links"><a href="#destinations">Galana Farm</a><a href="<?= e(siteLink('/privacy')) ?>"><?= t('footer.privacy') ?></a></div></div>
     <div class="footer-bottom"><span>© <?= date('Y') ?> Nyumba Group</span><span><?= t('footer.product') ?></span></div>
 </footer>
 <dialog id="booking-dialog" aria-labelledby="<?= $confirmation ? 'confirmation-title' : 'booking-title' ?>" <?= $openForm || $confirmation ? 'open' : '' ?>>
-    <div class="dialog-toolbar"><span class="itinerary-label"><?= t('booking.toolbar_html') ?></span><a role="button" href="/" class="close-button" aria-label="<?= t('booking.close') ?>"><?= icon('close') ?></a></div>
+    <div class="dialog-toolbar"><span class="itinerary-label"><?= t('booking.toolbar_html') ?></span><a role="button" href="<?= e(siteLink('/')) ?>" class="close-button" aria-label="<?= t('booking.close') ?>"><?= icon('close') ?></a></div>
     <div class="dialog-shell">
-        <aside class="booking-aside"><img id="booking-image" src="assets/galana-placeholder.svg" alt="" width="500" height="800"><div class="aside-overlay"><p class="eyebrow"><?= t('booking.aside_eyebrow') ?></p><h2 id="aside-destination"><?= e($destinations[$formLocation]['name']) ?></h2><p><?= t('booking.aside_text_html') ?></p><span><?= icon('leaf') ?> Visit Galana</span></div></aside>
+        <aside class="booking-aside"><img id="booking-image" src="/assets/galana-placeholder.svg" alt="" width="500" height="800"><div class="aside-overlay"><p class="eyebrow"><?= t('booking.aside_eyebrow') ?></p><h2 id="aside-destination"><?= e($destinations[$formLocation]['name']) ?></h2><p><?= t('booking.aside_text_html') ?></p><span><?= icon('leaf') ?> Visit Galana</span></div></aside>
         <div class="booking-main">
             <div id="form-view" <?= $confirmation ? 'hidden' : '' ?>>
                 <p class="eyebrow dialog-eyebrow"><?= t('booking.eyebrow') ?></p><h2 id="booking-title"><?= t('booking.title') ?></h2><p class="dialog-subtitle"><?= t('booking.subtitle') ?></p>
                 <div class="prototype-notice"><span class="status-dot"></span><span><?= t('booking.notice_html') ?></span></div>
-                <form id="booking-form" method="post" action="/" novalidate>
+                <form id="booking-form" method="post" action="<?= e(siteLink('/')) ?>" novalidate>
                     <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>"><input type="hidden" name="submissionToken" value="<?= e($token) ?>">
                     <div id="error-summary" class="error-summary" role="alert" tabindex="-1" <?= $errors ? '' : 'hidden' ?>><?= e(implode(' ', $errors)) ?></div>
                     <div class="form-grid">
@@ -212,7 +228,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
                     <span class="field-error" id="transport-requested-error"><?= e($errors['transportRequested'] ?? '') ?></span>
                     <div id="overnight-option" <?= ($input['location'] ?? '') === 'galana' ? '' : 'hidden' ?>><label class="checkbox-label"><input id="overnight" aria-describedby="overnight-error" name="overnight" type="checkbox" <?= ($input['overnight'] ?? '') === 'on' ? 'checked' : '' ?>><span class="checkbox-copy"><strong><?= icon('moon') ?> <?= t('booking.overnight') ?></strong></span></label></div>
                     <span class="field-error" id="overnight-error"><?= e($errors['overnight'] ?? '') ?></span>
-                    <p class="privacy-note"><?= t('booking.privacy_note_html', ['privacy_url' => '/privacy']) ?></p>
+                    <p class="privacy-note"><?= t('booking.privacy_note_html', ['privacy_url' => siteLink('/privacy')]) ?></p>
                         <div class="destination-location">
                             <details id="inline-map">
                                 <summary><?= t('booking.route') ?> <span aria-hidden="true">+</span></summary>

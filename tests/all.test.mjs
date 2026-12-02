@@ -3,6 +3,7 @@ import {existsSync} from 'node:fs';
 const checks = [
  ['php','tests/translation.test.php'],
  [process.execPath,'tests/photos.test.mjs'],
+ [process.execPath,'tests/languages.test.mjs'],
  [process.execPath,'tests/brand-intro.test.mjs'],
  [process.execPath,'tests/admin.test.mjs'],
  [process.execPath,'tests/admin-decisions.test.mjs'],

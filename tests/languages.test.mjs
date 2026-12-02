@@ -1,0 +1,93 @@
+process.env.BRAND_INTRO_ENABLED='0'; // The brand film is covered by tests/brand-intro.test.mjs.
+// Site languages: the address decides the language (/fr/ is French, / is English).
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawn } from 'node:child_process';
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
+const storage = await mkdtemp(join(tmpdir(), 'nyumba-languages-'));
+const base = 'http://127.0.0.1:8141';
+const server = spawn('php', ['-S', '127.0.0.1:8141', '-t', 'public'], { env: { ...process.env, BOOKING_DB: join(storage, 'bookings.sqlite'), BOOKING_SESSION_PATH: storage, BOOKING_SITE_URL: 'https://example.com' }, stdio: 'ignore' });
+const get = path => fetch(base + path, { redirect: 'manual' });
+const head = html => html.slice(0, html.indexOf('</head>'));
+let browser;
+try {
+  for (let i = 0; i < 50; i++) { try { if ((await fetch(base)).ok) break; } catch {} await new Promise(resolve => setTimeout(resolve, 100)); }
+
+  const french = await get('/fr/');
+  assert.equal(french.status, 200);
+  const frenchHtml = await french.text();
+  assert.match(frenchHtml, /<html lang="fr">/);
+  assert.match(head(frenchHtml), /<title>Visit Galana — Une visite qui a du sens<\/title>/);
+  assert.match(head(frenchHtml), /<meta name="description" content="Découvrez[^"]+Galana Farm/);
+  console.log('PASS /fr/ declares French and translates the title and description');
+
+  assert.match(await (await get('/')).text(), /<html lang="en">/);
+  for (const [from, to] of [['/en/', '/'], ['/en', '/'], ['/en/?book=galana', '/?book=galana'], ['/en/privacy?from=email', '/privacy?from=email'], ['/en//example.org', '/example.org'], ['/fr', '/fr/'], ['/fr?book=galana', '/fr/?book=galana']]) {
+    const response = await get(from);
+    assert.equal(response.status, 301, from);
+    assert.equal(response.headers.get('location'), to, from);
+  }
+  console.log('PASS /en/ addresses and /fr redirect permanently, keeping the query string');
+
+  for (const path of ['/ja/', '/ja', '/ja/privacy', '/xx/?book=galana', '/fr/admin', '/fr/admin/login', '/fr/decide?token=abc', '/fr/nowhere']) { const response = await get(path); assert.equal(response.status, 404, path); assert.equal(await response.text(), 'Page not found.', path); }
+  assert.equal((await get('/admin/login')).status, 200);
+  assert.match((await get('/admin')).headers.get('location') ?? '', /^\/admin\/login/);
+  assert.match(await (await get('/decide?token=abc')).text(), /<html/); // the decision page (this link is unknown to it)
+  assert.equal((await get('/fr/privacy')).status, 200);
+  console.log('PASS unknown prefixes and prefixed staff pages are not found; staff pages work unprefixed');
+
+  // Only languages with a catalogue are offered, so today that is English and French.
+  const links = html => [...head(html).matchAll(/<link rel="(alternate|canonical)"(?: hreflang="([^"]+)")? href="([^"]+)">/g)].map(([, rel, lang, href]) => `${rel} ${lang ?? '-'} ${href}`);
+  const alternates = ['alternate en https://example.com/', 'alternate fr https://example.com/fr/', 'alternate x-default https://example.com/'];
+  assert.deepEqual(links(frenchHtml), ['canonical - https://example.com/fr/', ...alternates]);
+  assert.deepEqual(links(await (await get('/?book=galana')).text()), ['canonical - https://example.com/', ...alternates]);
+  assert.match(head(frenchHtml), /<meta property="og:url" content="https:\/\/example.com\/fr\/">/);
+  console.log('PASS each language page lists every language version, x-default English, and its own canonical address');
+
+  browser = await chromium.launch({ executablePath: process.env.UI_BROWSER_PATH });
+  const page = await browser.newPage();
+  const failed = [];
+  page.on('response', response => { if (response.status() >= 400) failed.push(`${response.status()} ${response.url()}`); });
+  await page.goto(base + '/fr/');
+  await page.waitForLoadState('networkidle');
+  assert.deepEqual(failed, [], 'every stylesheet, script and photograph loads under /fr/');
+  assert.equal(await page.locator('#hero-title').evaluate(el => getComputedStyle(el).fontFamily.startsWith('Manrope')), true, 'the site stylesheet applies');
+  assert.equal(await page.locator('.destination-photo .photo-primary').evaluate(img => img.complete && img.naturalWidth > 0), true);
+  assert.equal(await page.locator('a.book-button').getAttribute('href'), '/fr/?book=galana');
+  assert.equal(await page.locator('.footer-links a[href$="privacy"]').getAttribute('href'), '/fr/privacy');
+  assert.equal(await page.locator('#booking-form').getAttribute('action'), '/fr/');
+  assert.equal(await page.locator('.close-button').getAttribute('href'), '/fr/');
+  assert.equal(await page.locator('.privacy-note a').getAttribute('href'), '/fr/privacy');
+  await page.locator('[data-book="galana"]').click();
+  assert.equal(await page.locator('#booking-title').innerText(), 'Fixons une date.');
+  await page.getByRole('button', { name: 'Réserver ma visite', exact: true }).click();
+  assert.equal(await page.locator('#full-name-error').innerText(), 'Veuillez saisir votre nom complet.');
+  await page.locator('#full-name').fill('Camille Martin');
+  await page.locator('#phone').fill('0712 345 678');
+  await page.locator('#visit-date').fill('2099-05-01');
+  assert.equal(await page.locator('#time-slot option[value="09:00"]').innerText(), '09:00');
+  await page.locator('#time-slot').selectOption('09:00');
+  await page.getByRole('button', { name: 'Réserver ma visite', exact: true }).click();
+  await page.locator('#confirmation-view').waitFor({ state: 'visible' });
+  assert.equal(new URL(page.url()).pathname + new URL(page.url()).search, '/fr/?confirmation=1');
+  assert.equal(await page.locator('#confirmation-title').innerText(), 'Demande reçue.');
+  assert.match(await page.locator('#confirmation-details').innerText(), /1 mai 2099/);
+  assert.deepEqual(failed, []);
+  console.log('PASS /fr/ shows the homepage and booking dialog in French and books a visit end to end');
+
+  await page.goto(base + '/fr/?book=galana');
+  assert.equal(await page.locator('#booking-dialog').evaluate(dialog => dialog.open), true);
+  await page.goto(base + '/');
+  await page.waitForLoadState('networkidle');
+  assert.equal(await page.locator('#booking-form').getAttribute('action'), '/');
+  assert.equal(await page.locator('a.book-button').getAttribute('href'), '/?book=galana');
+  assert.equal(await page.locator('#hero-title').evaluate(el => getComputedStyle(el).fontFamily.startsWith('Manrope')), true);
+  assert.deepEqual(failed, []);
+  console.log('PASS English keeps its unprefixed links');
+} finally {
+  await browser?.close();
+  server.kill();
+  await rm(storage, { recursive: true, force: true });
+}
