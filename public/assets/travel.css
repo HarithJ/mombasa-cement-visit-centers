@@ -60,7 +60,7 @@ html{scroll-padding-top:80px}
 
 /* Hero pillars: Soil health | Wildlife | Agriculture | Agro-tourism */
 /* Every item has a leading bar; the list is shifted left and clipped so a bar never starts a wrapped line. */
-.explorer-pillars{--bar:1.5em;display:flex;flex-wrap:nowrap;margin:0;margin-inline-start:calc(-1 * var(--bar));padding:0;list-style:none;clip-path:inset(0 0 0 var(--bar));font-size:clamp(10px,1.05vw,15px);font-weight:750;letter-spacing:.09em;line-height:1.5;text-transform:uppercase}
+.explorer-pillars{--bar:1.5em;display:flex;flex-wrap:wrap;margin:0;margin-inline-start:calc(-1 * var(--bar));padding:0;list-style:none;clip-path:inset(0 0 0 var(--bar));font-size:clamp(10px,1.05vw,15px);font-weight:750;letter-spacing:.09em;line-height:1.5;text-transform:uppercase}
 .explorer-pillars li{white-space:nowrap}
 .explorer-pillars li:before{content:'|';display:inline-block;width:var(--bar);text-align:center;color:var(--orange);font-weight:500}
 /* The pillars sit under the Visit Galana title, lined up by eye with the G. The G's ink starts 3% of the title size in
@@ -68,7 +68,7 @@ html{scroll-padding-top:80px}
    The leading bar stays clipped off (hence - var(--bar)). */
 .explorer-heading .explorer-pillars{margin-top:clamp(18px,2.2vw,30px);margin-inline-start:calc(var(--title-size) * .09 - .04em - var(--bar));animation:intro-in .9s .15s both}
 @media(prefers-reduced-motion:reduce){.explorer-heading .explorer-pillars{animation:none}}
-/* The pillars stay on one line, so the type scales down with the screen; the button fits its label instead of stretching under them. */
+/* The pillars stay on one line where they fit (the type scales down with the screen); longer languages wrap. The button fits its label instead of stretching under them. */
 .explorer-button{display:inline-flex;min-width:250px}
 @media(max-width:800px){.explorer-promise{display:block}.explorer-pillars{font-size:min(15px,calc((100vw - 64px) / 34.5))}.explorer-button{margin-top:23px}}
 @media(max-width:700px){.explorer-pillars{--bar:1.2em;font-size:min(14px,calc((100vw - 40px) / 34.5))}.explorer-button{min-width:0}}

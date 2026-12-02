@@ -86,6 +86,19 @@ try {
   assert.equal(await page.locator('#hero-title').evaluate(el => getComputedStyle(el).fontFamily.startsWith('Manrope')), true);
   assert.deepEqual(failed, []);
   console.log('PASS English keeps its unprefixed links');
+
+  // On a 320px phone the longer languages (German has the longest words) wrap the hero pillars instead of running
+  // off the screen, and the booking dialog has no sideways scroll.
+  const phone = await browser.newPage({ viewport: { width: 320, height: 700 } });
+  for (const language of ['sw', 'es', 'de', 'it']) {
+    await phone.goto(`${base}/${language}/`);
+    const pillars = await phone.locator('.explorer-pillars li').evaluateAll(items => items.map(li => Math.round(li.getBoundingClientRect().right)));
+    assert.ok(Math.max(...pillars) <= 320 - 16, `${language} hero pillars stay inside the page (${pillars})`);
+    await phone.goto(`${base}/${language}/?book=galana`);
+    assert.ok(await phone.locator('#booking-dialog').evaluate(dialog => dialog.open && [dialog, ...dialog.querySelectorAll('*')].every(el => el.scrollWidth <= el.clientWidth + 1 || getComputedStyle(el).overflowX !== 'visible' || !el.clientWidth) && document.documentElement.scrollWidth <= innerWidth), `${language} booking dialog fits a 320px phone`);
+  }
+  await phone.close();
+  console.log('PASS Kiswahili, Spanish, German and Italian fit a 320px phone');
 } finally {
   await browser?.close();
   server.kill();
