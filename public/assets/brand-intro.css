@@ -16,8 +16,8 @@ html.brand-intro-active body:before{content:'';position:fixed;inset:0;z-index:21
 /* Before the film plays, the visitor chooses a language over the dimmed poster. Each language is named in its own words. */
 .brand-intro-choose{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:16px;background:radial-gradient(ellipse at center,#081410b3,#081410e6);text-align:center}
 .brand-intro-choose[hidden]{display:none}
-.brand-intro-languages{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:560px}
-.brand-intro-languages button{min-width:112px;min-height:46px;padding:10px 22px;border:1px solid #fffbed80;background:#08141099;color:#fffbed;font-size:15px;font-weight:700;transition:background .2s ease,color .2s ease,border-color .2s ease}
+.brand-intro-languages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(100%,420px)}
+.brand-intro-languages button{min-height:46px;padding:10px 14px;border:1px solid #fffbed80;background:#08141099;color:#fffbed;font-size:15px;font-weight:700;transition:background .2s ease,color .2s ease,border-color .2s ease}
 .brand-intro-languages button:hover{border-color:#fffbed;background:#081410d9}
 .brand-intro-languages button.is-suggested{border-color:#ff9b55;background:#ff9b55;color:#183d31}
 .brand-intro button:focus-visible{outline:2px solid #fffbed;outline-offset:3px}
@@ -29,4 +29,4 @@ html.brand-intro-active body:before{content:'';position:fixed;inset:0;z-index:21
 .brand-intro-sound .icon{width:24px;height:24px;stroke-width:1.8}
 .brand-intro-sound .brand-intro-sound-off,.brand-intro-sound.is-muted .brand-intro-sound-on{display:none}
 .brand-intro-sound.is-muted .brand-intro-sound-off{display:block}
-@media(max-width:600px){.brand-intro-choose{gap:12px}.brand-intro-languages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.brand-intro-languages button{min-width:96px;min-height:42px;padding:8px 16px;font-size:14px}.brand-intro-sound{right:10px;bottom:12px;width:40px;height:40px}.brand-intro-sound .icon{width:20px;height:20px}}
+@media(max-width:600px){.brand-intro-choose{gap:12px}.brand-intro-languages{gap:8px}.brand-intro-languages button{min-height:42px;padding:8px 6px;font-size:14px}.brand-intro-sound{right:10px;bottom:12px;width:40px;height:40px}.brand-intro-sound .icon{width:20px;height:20px}}

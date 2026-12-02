@@ -13,6 +13,11 @@ return [
     'languages' => [
         'en' => ['label' => 'English', 'master' => 'brand-video-english.mp4'],
         'sw' => ['label' => 'Kiswahili', 'master' => 'brand-video_swahili.mp4'],
+        'fr' => ['label' => 'Français', 'master' => 'brand-video-french.mp4'],
+        'es' => ['label' => 'Español', 'master' => 'brand-video-spanish.mp4'],
+        'de' => ['label' => 'Deutsch', 'master' => 'brand-video-german.mp4'],
+        'it' => ['label' => 'Italiano', 'master' => 'brand-video-italian.mp4'],
+        'ar' => ['label' => 'العربية', 'master' => 'brand-video-arabic.mp4'],
         'hi' => ['label' => 'हिन्दी', 'master' => 'brand-video_hindi.mp4'],
         'zh' => ['label' => '中文', 'master' => 'brand-video_chinese.mp4'],
     ],

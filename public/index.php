@@ -44,7 +44,9 @@ $mapLinks = require __DIR__.'/../config/locations.php';
 $routeIllustrations = require __DIR__.'/../config/route-illustrations.php';
 $photoDescriptions = require __DIR__.'/../config/photo-descriptions.php';
 // The brand film plays on every page load before the page can be used; BRAND_INTRO_ENABLED=0 turns it off (tests do).
-$brandIntro = getenv('BRAND_INTRO_ENABLED') !== '0';
+// It is for arriving visitors: a page that opens the booking dialog (the confirmation after a booking, a form returned
+// with errors, or a /?book= link) skips it, or the film would lock the page behind the dialog.
+$brandIntro = getenv('BRAND_INTRO_ENABLED') !== '0' && !$openForm && !$confirmation && !isset($_GET['confirmation']);
 // The film is dubbed into several languages and served from Google Cloud Storage (see config/brand-video.php).
 $brandVideo = require __DIR__.'/../config/brand-video.php';
 $brandVideoBase = rtrim(getenv('BRAND_VIDEO_BASE_URL') ?: 'https://storage.googleapis.com/'.$brandVideo['bucket'].'/'.$brandVideo['folder'], '/');
@@ -116,7 +118,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
             <div class="brand-intro-choose" role="group" aria-label="Choose a language for the film">
                 <div class="brand-intro-languages">
 <?php foreach ($brandVideo['languages'] as $code => $language): ?>
-                    <button type="button" lang="<?= e($code) ?>" data-language="<?= e($code) ?>" data-src="<?= e($brandVideoBase.'/brand-video-'.$code.'-'.$brandVideo['version'].'.mp4') ?>"><?= e($language['label']) ?></button>
+                    <button type="button" lang="<?= e($code) ?>" dir="auto" data-language="<?= e($code) ?>" data-src="<?= e($brandVideoBase.'/brand-video-'.$code.'-'.$brandVideo['version'].'.mp4') ?>"><?= e($language['label']) ?></button>
 <?php endforeach; ?>
                 </div>
             </div>

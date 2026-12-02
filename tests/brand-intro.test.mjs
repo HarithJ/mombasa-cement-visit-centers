@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
 const port=8089, url=`http://127.0.0.1:${port}/`;
 // Serve the films from a fake address so the test never depends on Google Cloud Storage.
 const films=`http://127.0.0.1:${port}/test-films`;
-const server=spawn('php',['-S',`127.0.0.1:${port}`,'-t','public'],{env:{...process.env,BRAND_INTRO_ENABLED:'1',BRAND_VIDEO_BASE_URL:films},stdio:'ignore'});
+// Bookings made by this test go to a throwaway database.
+const storage=await mkdtemp(join(tmpdir(),'brand-intro-'));
+const server=spawn('php',['-S',`127.0.0.1:${port}`,'-t','public'],{env:{...process.env,BRAND_INTRO_ENABLED:'1',BRAND_VIDEO_BASE_URL:films,BOOKING_DB:join(storage,'bookings.sqlite'),BOOKING_SESSION_PATH:storage},stdio:'ignore'});
 const defaultPort=8088;
 const defaultServer=spawn('php',['-S',`127.0.0.1:${defaultPort}`,'-t','public'],{env:{...process.env,BRAND_INTRO_ENABLED:'1',BRAND_VIDEO_BASE_URL:''},stdio:'ignore'});
 let browser;
@@ -28,7 +33,7 @@ try {
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const intro=page.locator('#brand-intro'), video=page.locator('#brand-intro video');
  const languages=page.locator('.brand-intro-languages button');
- assert.deepEqual(await languages.allInnerTexts(),['English','Kiswahili','हिन्दी','中文'],'each language is named in its own words');
+ assert.deepEqual(await languages.allInnerTexts(),['English','Kiswahili','Français','Español','Deutsch','Italiano','العربية','हिन्दी','中文'],'each language is named in its own words');
  assert.equal(await suggested(page),'English','an English browser is offered the English film');
  assert.ok(await languages.first().evaluate(b=>b===document.activeElement),'the suggested language has focus');
  assert.ok(await video.evaluate(v=>v.paused),'the film waits for the visitor to choose');
@@ -78,7 +83,11 @@ try {
  const hindi=await open({locale:'hi-IN'});
  assert.equal(await suggested(hindi.page),'हिन्दी','a Hindi browser is offered the Hindi film');
  await hindi.context.close();
- const other=await open({locale:'fr-FR'});
+ const arabic=await open({locale:'ar-EG'});
+ assert.equal(await suggested(arabic.page),'العربية','an Arabic browser is offered the Arabic film');
+ assert.equal(await arabic.page.locator('.brand-intro-languages [lang=ar]').evaluate(b=>getComputedStyle(b).direction),'rtl','the Arabic name is laid out right to left');
+ await arabic.context.close();
+ const other=await open({locale:'ja-JP'});
  assert.equal(await suggested(other.page),'English','a browser in a language without a dub is offered English');
  await other.context.close();
  console.log('PASS the suggestion follows the browser language, falling back to English');
@@ -136,7 +145,33 @@ try {
  console.log('PASS a film that still fails after two retries does not trap the visitor');
  await broken.close();
 
+ // The film is for arriving visitors. A page that opens the booking dialog (the confirmation after a booking,
+ // a form returned with errors, or a /?book= link) must not start it behind the dialog.
+ const booker=await open({},null);const bookPage=booker.page;
+ await bookPage.locator('#brand-intro video').evaluate(v=>v.dispatchEvent(new Event('ended')));
+ await bookPage.locator('#brand-intro').waitFor({state:'detached'});
+ await bookPage.locator('[data-book="galana"]').click();
+ await bookPage.locator('#full-name').fill('Film Test');
+ await bookPage.locator('#phone').fill('0712 345 678');await bookPage.locator('#email').fill('visitor@example.com');
+ await bookPage.locator('#visit-date').fill('2099-01-15');await bookPage.locator('#time-slot').selectOption('11:00');
+ await bookPage.locator('#attendees').fill('4');
+ await bookPage.getByRole('button',{name:'Book my visit',exact:true}).click();
+ await bookPage.locator('#confirmation-view').waitFor({state:'visible'});
+ assert.ok(bookPage.url().endsWith('/?confirmation=1'));
+ assert.equal(await bookPage.locator('#brand-intro').count(),0,'the film does not play behind the booking confirmation');
+ assert.equal(await bookPage.locator('main').evaluate(m=>m.inert),false,'the page behind the confirmation is usable');
+ await bookPage.locator('.confirmation-close').click();
+ await bookPage.locator('#booking-dialog').waitFor({state:'hidden'});
+ console.log('PASS the booking confirmation opens without the film, and its close button works');
+ for(const path of ['?book=galana']){await bookPage.goto(url+path);assert.equal(await bookPage.locator('#brand-intro').count(),0,`no film behind /${path}`);}
+ const invalid=await bookPage.request.post(url,{form:{location:'galana'}});
+ assert.ok(!(await invalid.text()).includes('id="brand-intro"'),'no film behind a form returned with errors');
+ await bookPage.goto(url);
+ assert.equal(await bookPage.locator('#brand-intro').count(),1,'a plain visit still opens with the film');
+ console.log('PASS pages that open the booking form skip the film; a plain visit still shows it');
+ await booker.context.close();
+
  const html=await (await fetch(`http://127.0.0.1:${defaultPort}/`)).text();
  assert.ok(html.includes('data-src="https://storage.googleapis.com/visit-galana-media/brand-video/brand-video-zh-v1.mp4"'),'by default the films come from Google Cloud Storage');
  console.log('PASS by default the films are served from Google Cloud Storage');
-} finally {await browser?.close();server.kill();defaultServer.kill();}
+} finally {await browser?.close();server.kill();defaultServer.kill();await rm(storage,{recursive:true,force:true});}
