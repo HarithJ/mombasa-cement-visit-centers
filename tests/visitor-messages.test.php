@@ -59,6 +59,48 @@ check(!str_contains(BookingSms::adminMessage($english), 'books in'), 'English bo
 // A language without a catalogue (stored by hand, say) still gets a message: English.
 check(str_starts_with(BookingSms::visitorMessage($english + ['language' => 'xx']), 'Hi Alex Martin, thanks'), 'Unknown language falls back to English');
 
+// Arabic, Hindi and Chinese SMS go as Unicode (UCS-2): 70 characters in a single part, 67 a part once split, against
+// 160/153 for the GSM alphabet. With a real-length reference (27 characters) and an 11-letter name, the most parts
+// each message may take, by language: [day request/confirmation, one with transport or overnight, decline]. Hindi
+// (Devanagari spells out every vowel sign) needs 3 once extras are named; Chinese fits everything in 2.
+// The measured counts (case parts/characters) are printed on the PASS line and noted in lang/{ar,hi,zh}.php.
+$limits = ['ar' => [2, 2, 3], 'hi' => [2, 3, 3], 'zh' => [2, 2, 2]];
+function smsParts(string $text): array {
+    $gsm = '@£$¥èéùìòÇ'."\n".'Øø'."\r".'ÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà';
+    $septets = 0;
+    foreach (mb_str_split($text) as $char) {
+        if (str_contains('^{}\[~]|€', $char)) { $septets += 2; continue; }
+        if (!str_contains($gsm, $char)) {
+            $units = intdiv(strlen(mb_convert_encoding($text, 'UTF-16BE', 'UTF-8')), 2);
+            return [$units <= 70 ? 1 : (int)ceil($units / 67), $units, 'unicode'];
+        }
+        $septets++;
+    }
+    return [$septets <= 160 ? 1 : (int)ceil($septets / 153), $septets, 'gsm'];
+}
+check(smsParts(str_repeat('a', 160))[0] === 1 && smsParts(str_repeat('a', 161))[0] === 2 && smsParts(str_repeat('ب', 70))[0] === 1 && smsParts(str_repeat('ب', 71))[0] === 2 && smsParts(str_repeat('ب', 135))[0] === 3, 'SMS part counting');
+$sample = ['reference' => 'NY-0123456789ABCDEF01234567'] + $english;
+$counts = [];
+foreach ($limits as $language => [$day, $extras, $decline]) {
+    $cases = [];
+    foreach (['day' => [0, 0], 'day_transport' => [1, 0], 'overnight' => [0, 1], 'overnight_transport' => [1, 1]] as $scenario => [$transport, $overnight]) {
+        $booking = ['language' => $language, 'transport_requested' => $transport, 'overnight' => $overnight] + $sample;
+        $limit = $scenario === 'day' ? $day : $extras;
+        $cases["received.$scenario"] = [BookingSms::visitorMessage($booking), $limit];
+        $cases["confirmed.$scenario"] = [BookingSms::decisionMessage($booking, $user, 'confirmed', false), $limit];
+    }
+    $booking = ['language' => $language] + $sample;
+    $cases['rejected'] = [BookingSms::decisionMessage($booking, $user, 'rejected', false), $decline];
+    $cases['rejected_changed'] = [BookingSms::decisionMessage($booking, $user, 'rejected', true), $decline];
+    foreach ($cases as $case => [$message, $limit]) {
+        [$parts, $length, $encoding] = smsParts($message);
+        check(!str_starts_with($message, 'Hi '), "$language sms.$case is translated");
+        check($parts <= $limit, "$language sms.$case takes $parts parts ($length characters, $encoding), more than $limit: $message");
+        $counts[$language][] = "$case $parts/$length";
+    }
+}
+echo 'PASS Unicode visitor SMS stay short: '.implode('; ', array_map(fn($language) => "$language ".implode(', ', $counts[$language]), array_keys($counts)))."\n";
+
 // What a French booking actually queues: built when the booking is made and when it is decided.
 putenv('BOOKING_EMAIL_ENABLED=1'); putenv('BOOKING_SMS_ENABLED=1'); putenv('FEEDBACK_EMAIL_ENABLED=0'); putenv('BOOKING_SITE_URL=https://visits.example.com');
 $directory = sys_get_temp_dir().'/nyumba-visitor-messages-'.bin2hex(random_bytes(8));
