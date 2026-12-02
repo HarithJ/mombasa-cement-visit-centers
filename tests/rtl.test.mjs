@@ -110,6 +110,20 @@ try {
     await context.close();
     console.log(`PASS /ar/ reads right to left at ${width}px, without sideways scrolling or mirrored photos, in fonts that have its letters`);
   }
+
+  // The header language menu opens from the left corner, and the privacy notice reads right to left too.
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.route('**/test-films/**', () => {});
+  await page.goto(base + '/ar/?book=galana');
+  await page.keyboard.press('Escape');
+  const menu = await box(page.locator('.language-menu summary'));
+  assert.ok(menu.left < 100, `the language menu sits at the left (${menu.left})`);
+  await page.goto(base + '/ar/privacy');
+  assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390, 'the privacy notice does not scroll sideways');
+  const list = await page.locator('.privacy ul').first().evaluate(ul => getComputedStyle(ul).paddingRight);
+  assert.equal(list, '20px', 'list bullets hang on the right');
+  console.log('PASS the language menu and the privacy notice read right to left');
 } finally {
   await browser?.close();
   server.kill();

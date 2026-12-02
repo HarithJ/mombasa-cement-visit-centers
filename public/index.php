@@ -122,6 +122,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
     <link rel="icon" href="/assets/nyumba-group.svg" type="image/svg+xml">
     <link rel="stylesheet" href="<?= asset('style.css') ?>">
     <link rel="stylesheet" href="<?= asset('travel.css') ?>">
+    <link rel="stylesheet" href="<?= asset('language-menu.css') ?>">
 <?php if ($brandIntro): ?>
     <link rel="stylesheet" href="<?= asset('brand-intro.css') ?>">
     <script src="<?= asset('brand-intro.js') ?>"></script>
@@ -131,6 +132,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
     <script id="site-text" type="application/json"><?= json_encode($scriptText, JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR) ?></script>
     <script id="destination-config" type="application/json"><?= json_encode($schedule, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?></script>
     <script src="<?= asset('app.js') ?>" defer></script>
+    <script src="<?= asset('language-menu.js') ?>" defer></script>
 </head>
 <body>
 <?php if ($brandIntro): ?>
@@ -156,6 +158,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
 
 
         </div>
+<?php require __DIR__.'/../src/views/language-menu.php'; ?>
     </div>
 </header>
 <main>
@@ -242,7 +245,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
 
                 </form>
             </div>
-            <div id="confirmation-view" <?= $confirmation ? '' : 'hidden' ?>><div class="confirmation-icon"><?= icon('check') ?></div><p class="eyebrow"><?= t('confirmation.eyebrow') ?></p><h2 id="confirmation-title" tabindex="-1"><?= t('confirmation.title') ?></h2><p class="confirmation-subtitle"><?= t('confirmation.subtitle') ?></p><div class="confirmation-preview"><strong><?= t('confirmation.status') ?></strong></div><div class="reference-label"><?= t('confirmation.reference') ?><strong><?= e($confirmation['reference'] ?? '') ?></strong></div><dl id="confirmation-details"><?php if ($confirmation): $notProvided = $siteText->text('confirmation.not_provided'); $rows = ['name' => $confirmation['full_name'], 'organization' => ($confirmation['organization'] ?? '') !== '' ? $confirmation['organization'] : $notProvided, 'email' => $confirmation['email'] ?? $notProvided, 'destination' => $schedule[$confirmation['destination']]['name'], 'visit_date' => $confirmation['visit_date'], 'time' => $siteText->text('confirmation.time_zone', ['time' => $confirmation['booked_time']]), 'attendees' => (string)$confirmation['attendees'], 'transport' => $siteText->text(!empty($confirmation['transport_requested']) ? 'confirmation.transport_requested' : 'confirmation.transport_not_requested'), 'phone' => '••• ••• '.substr($confirmation['phone'], -3)]; if ($confirmation['overnight']) $rows['overnight'] = $siteText->text('confirmation.requested'); foreach ($rows as $label => $value): ?><div><dt><?= t('confirmation.'.$label) ?></dt><dd><?= e($value) ?></dd></div><?php endforeach; endif; ?></dl><?php require __DIR__.'/../src/confirmation-contacts.php'; ?><button type="button" class="confirmation-close"><?= t('confirmation.back') ?></button></div>
+            <div id="confirmation-view" <?= $confirmation ? '' : 'hidden' ?>><div class="confirmation-icon"><?= icon('check') ?></div><p class="eyebrow"><?= t('confirmation.eyebrow') ?></p><h2 id="confirmation-title" tabindex="-1"><?= t('confirmation.title') ?></h2><p class="confirmation-subtitle"><?= t('confirmation.subtitle') ?></p><div class="confirmation-preview"><strong><?= t('confirmation.status') ?></strong></div><div class="reference-label"><?= t('confirmation.reference') ?><strong><?= e($confirmation['reference'] ?? '') ?></strong></div><dl id="confirmation-details"><?php if ($confirmation): $notProvided = $siteText->text('confirmation.not_provided'); $rows = ['name' => $confirmation['full_name'], 'organization' => ($confirmation['organization'] ?? '') !== '' ? $confirmation['organization'] : $notProvided, 'email' => $confirmation['email'] ?? $notProvided, 'destination' => $schedule[$confirmation['destination']]['name'], 'visit_date' => $siteText->date($confirmation['visit_date']), 'time' => $siteText->text('confirmation.time_zone', ['time' => $siteText->time($confirmation['booked_time'])]), 'attendees' => (string)$confirmation['attendees'], 'transport' => $siteText->text(!empty($confirmation['transport_requested']) ? 'confirmation.transport_requested' : 'confirmation.transport_not_requested'), 'phone' => '••• ••• '.substr($confirmation['phone'], -3)]; if ($confirmation['overnight']) $rows['overnight'] = $siteText->text('confirmation.requested'); foreach ($rows as $label => $value): ?><div><dt><?= t('confirmation.'.$label) ?></dt><dd><?= e($value) ?></dd></div><?php endforeach; endif; ?></dl><?php require __DIR__.'/../src/confirmation-contacts.php'; ?><button type="button" class="confirmation-close"><?= t('confirmation.back') ?></button></div>
         </div>
     </div>
 </dialog>
