@@ -35,6 +35,8 @@ const checks = [
  [process.execPath,'tests/contacts.test.mjs'],
  [process.execPath,'tests/versions.test.mjs'],
  [process.execPath,'tests/feedback.test.mjs'],
+ ['php','tests/feedback-language.test.php'],
+ [process.execPath,'tests/feedback-language.test.mjs'],
  [process.execPath,'tests/preview.test.mjs'],
 ];
 let failures=0;

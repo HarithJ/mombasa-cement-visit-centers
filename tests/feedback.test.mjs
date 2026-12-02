@@ -77,7 +77,7 @@ try {
  const nativePage=await native.newPage();
  await nativePage.goto(overnightUrl);
  const context=await nativePage.locator('.visit-context').innerText();
- assert.match(context,/2099-12-31 · Overnight stay/);
+ assert.match(context,/31 December 2099 · Overnight stay/);
  assert.doesNotMatch(context,/2100-01-01/);
  await nativePage.getByLabel('I didn’t attend').check();
  await nativePage.getByRole('button',{name:'Send feedback',exact:true}).click();
