@@ -35,6 +35,24 @@ Only TCP 80/443 are publicly allowed. The VM has no service account. Secure Boot
 
 ## Domain and deployment
 
+### 2026-12-02 site languages release
+
+Deployed `galana-only` commit `2129ebf` (the `site-languages` work, merged) as
+`/srv/visit-nyumba/releases/galana-only-2129ebf`, replacing
+`galana-only-3bb4e33` (kept for rollback). The archive now also includes
+`lang/` (the language catalogues); every future release archive MUST include
+it alongside `public`, `src`, `config`, `migrations` and `bin` (176 files).
+Database backed up first to
+`/var/backups/visit-nyumba/pre-deploy-2129ebf-20261202T194804Z.sqlite`
+(integrity `ok`, 32 bookings). Migration `023-booking-language.sql` was applied
+with `bin/migrate.php` as `www-data` before the switch; all 32 earlier bookings
+are `en`. PHP-FPM was reloaded. `BOOKING_SITE_URL` was already set in the pool,
+so `hreflang` and canonical addresses are absolute. Every catalogue but English
+is a machine draft awaiting native review. Checked live: `/`, `/fr/`, `/ar/`
+(`dir="rtl"`) and `/zh/privacy` load, `/fr` and `/en/` redirect, `/xx/` and
+`/fr/admin` are not found, `/admin` still redirects to sign-in, and `/ar/`
+suggests Arabic in the film prompt.
+
 ### 2026-12-02 nine-language brand film release
 
 Deployed `galana-only` commit `3bb4e33` as
