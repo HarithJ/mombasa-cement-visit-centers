@@ -35,6 +35,19 @@ Only TCP 80/443 are publicly allowed. The VM has no service account. Secure Boot
 
 ## Domain and deployment
 
+### 2026-12-02 nine-language brand film release
+
+Deployed `galana-only` commit `3bb4e33` as
+`/srv/visit-nyumba/releases/galana-only-3bb4e33`, replacing
+`galana-only-e264bf4` (kept for rollback). Database backed up first to
+`/var/backups/visit-nyumba/pre-deploy-3bb4e33-20261202T122731Z.sqlite`
+(integrity `ok`, 32 bookings). No migrations changed. PHP-FPM was reloaded.
+The film now offers French, Spanish, German, Italian and Arabic as well (the
+new dubs were uploaded to the bucket first), and pages that open the booking
+dialog no longer show it. Checked live: all nine bucket URLs are listed and
+reachable, `/?book=galana` has no film, `/admin` still redirects, and the
+French dub played with sound.
+
 ### 2026-12-02 brand film retry fix
 
 Deployed `galana-only` commit `e264bf4` as
