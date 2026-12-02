@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!$errors) {
         try {
             $store = new BookingStore($dbPath);
-            $saved = $store->create($input, hash('sha256', $token));
+            $saved = $store->create($input, hash('sha256', $token), $siteLanguage);
             $_SESSION['confirmationToken'] = hash('sha256', $token);
             header('Location: '.SiteLanguage::url($siteLanguage, '/', 'confirmation=1'), true, 303); exit;
         } catch (Throwable $error) {

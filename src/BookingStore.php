@@ -37,11 +37,13 @@ final class BookingStore {
         }
     }
     // A new booking waits for a decision; its feedback invitation is only created once it is confirmed.
-    public function create(array $booking, string $token): array {
+    // $language is the site language of the address the form was posted to (never a posted field).
+    public function create(array $booking, string $token, string $language = 'en'): array {
+        if (!preg_match('/^[a-z]{2}$/D', $language)) throw new InvalidArgumentException('Not a language code');
         $this->db->beginTransaction();
         try {
-            $query = $this->db->prepare('INSERT INTO bookings(reference, submission_token, full_name, phone, destination, visit_date, booked_time, attendees, status, created_at, overnight, arrival_date, departure_date, overnight_guests, email, transport_requested, organization) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(submission_token) DO NOTHING');
-            $query->execute(['NY-'.strtoupper(bin2hex(random_bytes(12))), $token, $booking['fullName'], $booking['phone'], $booking['location'], $booking['visitDate'], $booking['timeSlot'], $booking['attendees'], 'pending', gmdate('Y-m-d\TH:i:s\Z'), $booking['overnight'] === 'on' ? 1 : 0, $booking['arrivalDate'], $booking['departureDate'], $booking['overnightGuests'], $booking['email'] === '' ? null : $booking['email'], ($booking['transportRequested'] ?? '') === 'on' ? 1 : 0, ($booking['organization'] ?? '') === '' ? null : $booking['organization']]);
+            $query = $this->db->prepare('INSERT INTO bookings(reference, submission_token, full_name, phone, destination, visit_date, booked_time, attendees, status, created_at, overnight, arrival_date, departure_date, overnight_guests, email, transport_requested, organization, language) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(submission_token) DO NOTHING');
+            $query->execute(['NY-'.strtoupper(bin2hex(random_bytes(12))), $token, $booking['fullName'], $booking['phone'], $booking['location'], $booking['visitDate'], $booking['timeSlot'], $booking['attendees'], 'pending', gmdate('Y-m-d\TH:i:s\Z'), $booking['overnight'] === 'on' ? 1 : 0, $booking['arrivalDate'], $booking['departureDate'], $booking['overnightGuests'], $booking['email'] === '' ? null : $booking['email'], ($booking['transportRequested'] ?? '') === 'on' ? 1 : 0, ($booking['organization'] ?? '') === '' ? null : $booking['organization'], $language]);
             $created = $query->rowCount() === 1;
             $saved = $this->findByToken($token);
             if (!$saved) throw new RuntimeException('Booking not saved');
@@ -76,7 +78,7 @@ final class BookingStore {
     }
     public function adminBookings(int $page, array $filters = []): array {
         [$where, $params] = $this->bookingWhere($filters);
-        $query = $this->db->prepare('SELECT id, reference, full_name, destination, visit_date, booked_time, attendees, status, EXISTS(SELECT 1 FROM feedback_responses WHERE booking_id = bookings.id) AS has_feedback, (SELECT attendance FROM feedback_responses WHERE booking_id = bookings.id) AS feedback_attendance FROM bookings'.$where.' ORDER BY visit_date DESC, id DESC LIMIT 26 OFFSET ?');
+        $query = $this->db->prepare('SELECT id, reference, full_name, destination, visit_date, booked_time, attendees, status, language, EXISTS(SELECT 1 FROM feedback_responses WHERE booking_id = bookings.id) AS has_feedback, (SELECT attendance FROM feedback_responses WHERE booking_id = bookings.id) AS feedback_attendance FROM bookings'.$where.' ORDER BY visit_date DESC, id DESC LIMIT 26 OFFSET ?');
         foreach ($params as $index => $value) $query->bindValue($index + 1, $value);
         $query->bindValue(count($params) + 1, ($page - 1) * 25, PDO::PARAM_INT);
         $query->execute();
@@ -93,12 +95,12 @@ final class BookingStore {
     // Every booking matching the filters, with its feedback, for the CSV export.
     public function adminBookingsExport(array $filters): array {
         [$where, $params] = $this->bookingWhere($filters);
-        $query = $this->db->prepare('SELECT b.reference, b.full_name, b.organization, b.phone, b.email, b.destination, b.visit_date, b.booked_time, b.attendees, b.created_at, b.overnight, b.transport_requested, f.attendance, f.rating, f.enjoyment, f.improvement, f.comments, f.submitted_at FROM bookings b LEFT JOIN feedback_responses f ON f.booking_id = b.id'.$where.' ORDER BY b.visit_date DESC, b.id DESC');
+        $query = $this->db->prepare('SELECT b.reference, b.full_name, b.organization, b.phone, b.email, b.destination, b.visit_date, b.booked_time, b.attendees, b.created_at, b.overnight, b.transport_requested, b.language, f.attendance, f.rating, f.enjoyment, f.improvement, f.comments, f.submitted_at FROM bookings b LEFT JOIN feedback_responses f ON f.booking_id = b.id'.$where.' ORDER BY b.visit_date DESC, b.id DESC');
         $query->execute($params);
         return $query->fetchAll();
     }
     public function adminBooking(int $id): ?array {
-        $query = $this->db->prepare('SELECT b.reference, b.full_name, b.organization, b.phone, b.email, b.destination, b.visit_date, b.booked_time, b.attendees, b.status, b.created_at, b.overnight, b.arrival_date, b.departure_date, b.overnight_guests, b.transport_requested, f.attendance, f.rating, f.enjoyment, f.improvement, f.comments, f.submitted_at FROM bookings b LEFT JOIN feedback_responses f ON f.booking_id = b.id WHERE b.id = ?');
+        $query = $this->db->prepare('SELECT b.reference, b.full_name, b.organization, b.phone, b.email, b.destination, b.visit_date, b.booked_time, b.attendees, b.status, b.created_at, b.overnight, b.arrival_date, b.departure_date, b.overnight_guests, b.transport_requested, b.language, f.attendance, f.rating, f.enjoyment, f.improvement, f.comments, f.submitted_at FROM bookings b LEFT JOIN feedback_responses f ON f.booking_id = b.id WHERE b.id = ?');
         $query->execute([$id]);
         return $query->fetch() ?: null;
     }
