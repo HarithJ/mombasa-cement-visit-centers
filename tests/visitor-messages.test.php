@@ -15,8 +15,11 @@ check(str_starts_with($received['text'], "Bonjour Alex Martin,\nMerci de vouloir
 check(str_contains($received['text'], "Date de la visite : ven. 1 mai 2099\nHeure : 09:00 (heure du Kenya)\nParticipants : 3"), 'French detail labels');
 check(str_contains($received['text'], 'Statut : En attente de confirmation'), 'French status');
 check(str_contains($received['text'], "Bien cordialement,\nL’équipe Nyumba"), 'French sign-off in the plain text');
-check(str_contains($received['html'], '<html lang="fr">') && str_contains($received['html'], 'L’équipe Nyumba') && str_contains($received['html'], 'VENEZ NOUS RENDRE VISITE'), 'French template wording and lang attribute');
+check(str_contains($received['html'], '<html lang="fr" dir="ltr">') && str_contains($received['html'], 'L’équipe Nyumba') && str_contains($received['html'], 'VENEZ NOUS RENDRE VISITE'), 'French template wording and lang attribute');
 check(!preg_match('/\b(Hi|Thanks|Visit date|Warm regards|Booking reference)\b/', $received['text'].$received['html']), 'No English left in the French received email');
+// Arabic emails read right to left; their detail labels sit on the right.
+$arabic = BookingEmail::visitorPayload($english + ['language' => 'ar']);
+check(str_contains($arabic['html'], '<html lang="ar" dir="rtl">') && str_contains($arabic['html'], '<th scope="row" align="right"') && !str_contains($arabic['html'], 'align="left"'), 'Arabic email is right to left');
 
 $withExtras = array_merge($french, ['transport_requested' => 1, 'overnight' => 1]);
 check(str_contains(BookingEmail::visitorPayload($withExtras)['text'], "Vous avez aussi demandé un transport et une nuit sur place. Nous confirmerons les deux en même temps que votre visite.\n"), 'French extras line');
@@ -27,7 +30,7 @@ $confirmed = BookingEmail::decisionVisitorPayload($withExtras, $user, 'confirmed
 check($confirmed['subject'] === 'Votre visite à Galana Farm est confirmée — NY-TEST', 'French confirmed subject');
 check(str_contains($confirmed['text'], 'Bonne nouvelle : votre visite à Galana Farm le ven. 1 mai 2099 à 09:00 (heure du Kenya) est confirmée.'), 'French confirmed body');
 check(str_contains($confirmed['text'], "Transport : Confirmé\n") && str_contains($confirmed['text'], 'Statut : Confirmée'), 'French confirmed details');
-check(str_contains($confirmed['html'], '<html lang="fr">') && str_contains($confirmed['html'], 'Nous avons hâte de vous accueillir.'), 'French confirmed html');
+check(str_contains($confirmed['html'], '<html lang="fr" dir="ltr">') && str_contains($confirmed['html'], 'Nous avons hâte de vous accueillir.'), 'French confirmed html');
 check(str_contains(BookingEmail::decisionVisitorPayload($french, $user, 'confirmed', true)['text'], 'nous avons finalement pu confirmer votre visite'), 'French reversed confirmation');
 $rejected = BookingEmail::decisionVisitorPayload($french, $user, 'rejected', false);
 check($rejected['subject'] === 'À propos de votre demande de visite à Galana Farm — NY-TEST', 'French rejected subject');
@@ -40,7 +43,7 @@ foreach ([$confirmed, $rejected] as $payload) check(!preg_match('/\b(Hi|Good new
 $request = BookingEmail::requestPayload($french, $user, 'https://example.com/a', 'https://example.com/r');
 check($request['subject'] === 'Please confirm: visit to Galana Farm on Fri 1 May 2099 — NY-TEST', 'Staff request subject stays English');
 check(str_contains($request['text'], 'They booked in French, so the emails and SMS we send them are in French.') && str_contains($request['text'], "Language: French\n"), 'Staff request names the language');
-check(str_contains($request['html'], '<html lang="en">') && str_contains($request['html'], 'Warm regards,'), 'Staff request frame stays English');
+check(str_contains($request['html'], '<html lang="en" dir="ltr">') && str_contains($request['html'], 'Warm regards,'), 'Staff request frame stays English');
 $team = BookingEmail::decisionTeamPayload($french, $user, $user, 'confirmed', null, false, 'https://example.com/admin');
 check(str_contains($team['text'], 'Tom Team confirmed Alex Martin\'s visit to Galana Farm on Fri 1 May 2099 at 9:00 am EAT (3 people).') && str_contains($team['text'], 'Language: French'), 'Staff decision email stays English and names the language');
 foreach ([$english, $english + ['language' => 'en']] as $booking) check(!str_contains(BookingEmail::requestPayload($booking, $user, 'a', 'r')['text'], 'Language'), 'English bookings add no language line');

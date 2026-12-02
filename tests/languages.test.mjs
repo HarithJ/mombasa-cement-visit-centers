@@ -18,12 +18,12 @@ try {
   const french = await get('/fr/');
   assert.equal(french.status, 200);
   const frenchHtml = await french.text();
-  assert.match(frenchHtml, /<html lang="fr">/);
+  assert.match(frenchHtml, /<html lang="fr" dir="ltr">/);
   assert.match(head(frenchHtml), /<title>Visit Galana — Une visite qui a du sens<\/title>/);
   assert.match(head(frenchHtml), /<meta name="description" content="Découvrez[^"]+Galana Farm/);
   console.log('PASS /fr/ declares French and translates the title and description');
 
-  assert.match(await (await get('/')).text(), /<html lang="en">/);
+  assert.match(await (await get('/')).text(), /<html lang="en" dir="ltr">/);
   for (const [from, to] of [['/en/', '/'], ['/en', '/'], ['/en/?book=galana', '/?book=galana'], ['/en/privacy?from=email', '/privacy?from=email'], ['/en//example.org', '/example.org'], ['/fr', '/fr/'], ['/fr?book=galana', '/fr/?book=galana']]) {
     const response = await get(from);
     assert.equal(response.status, 301, from);
@@ -38,9 +38,9 @@ try {
   assert.equal((await get('/fr/privacy')).status, 200);
   console.log('PASS unknown prefixes and prefixed staff pages are not found; staff pages work unprefixed');
 
-  // Only languages with a catalogue are offered, so today that is English and French.
+  // Only languages with a catalogue are offered, so today that is English, French and Arabic, in the film's order.
   const links = html => [...head(html).matchAll(/<link rel="(alternate|canonical)"(?: hreflang="([^"]+)")? href="([^"]+)">/g)].map(([, rel, lang, href]) => `${rel} ${lang ?? '-'} ${href}`);
-  const alternates = ['alternate en https://example.com/', 'alternate fr https://example.com/fr/', 'alternate x-default https://example.com/'];
+  const alternates = ['alternate en https://example.com/', 'alternate fr https://example.com/fr/', 'alternate ar https://example.com/ar/', 'alternate x-default https://example.com/'];
   assert.deepEqual(links(frenchHtml), ['canonical - https://example.com/fr/', ...alternates]);
   assert.deepEqual(links(await (await get('/?book=galana')).text()), ['canonical - https://example.com/', ...alternates]);
   assert.match(head(frenchHtml), /<meta property="og:url" content="https:\/\/example.com\/fr\/">/);

@@ -63,6 +63,10 @@ try {
   await page.goto(url.replace('/fr/feedback', '/feedback'));
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   await page.getByRole('heading', { name: 'Thank you for your feedback.' }).waitFor();
+  // Arabic reads right to left.
+  await page.goto(url.replace('/fr/feedback', '/ar/feedback'));
+  assert.equal(await page.locator('html').getAttribute('dir'), 'rtl');
+  await page.getByRole('heading', { name: 'شكرًا لك على تقييمك.' }).waitFor();
   const missing = await page.goto(origin + '/fr/feedback?token=' + '0'.repeat(64));
   assert.equal(missing.status(), 404);
   await page.getByRole('heading', { name: 'Formulaire indisponible.' }).waitFor();

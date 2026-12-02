@@ -12,7 +12,7 @@ try { $siteUrl = SiteUrl::canonical(); } catch (RuntimeException) { $siteUrl = '
 $address = fn(string $language) => $siteUrl.SiteLanguage::url($language, '/privacy');
 ?>
 <!doctype html>
-<html lang="<?= $e($siteLanguage) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title><?= $t('privacy.title') ?></title>
+<html lang="<?= $e($siteLanguage) ?>" dir="<?= SiteLanguage::direction($siteLanguage) ?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title><?= $t('privacy.title') ?></title>
 <link rel="canonical" href="<?= $e($address($siteLanguage)) ?>">
 <?php foreach (SiteLanguage::offered() as $code): ?>
 <link rel="alternate" hreflang="<?= $e($code) ?>" href="<?= $e($address($code)) ?>">

@@ -1,7 +1,7 @@
 html.brand-intro-active,html.brand-intro-active body{overflow:hidden}
 /* Dim the page while it loads, before the film element exists. */
 html.brand-intro-active body:before{content:'';position:fixed;inset:0;z-index:2147482999;background:#081410d9}
-.brand-intro{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px;background:#081410d9;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fffbed;font-family:Manrope,system-ui,sans-serif;transition:opacity 1s ease,backdrop-filter 1s ease,-webkit-backdrop-filter 1s ease}
+.brand-intro{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:16px;background:#081410d9;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fffbed;font-family:var(--font,Manrope,system-ui,sans-serif);transition:opacity 1s ease,backdrop-filter 1s ease,-webkit-backdrop-filter 1s ease}
 .brand-intro[hidden]{display:none}
 .brand-intro-player{width:min(960px,100%,(100svh - 32px) * 16 / 9);border-radius:14px;overflow:hidden;background:#000;box-shadow:0 24px 70px #0009;transition:transform 1s ease,opacity 1s ease}
 .brand-intro-screen{position:relative;display:grid;place-items:center;aspect-ratio:16/9;background:#000}
@@ -23,10 +23,10 @@ html.brand-intro-active body:before{content:'';position:fixed;inset:0;z-index:21
 .brand-intro button:focus-visible{outline:2px solid #fffbed;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.brand-intro,.brand-intro-player{transition-duration:.2s}.brand-intro-bar span{transition:none}.brand-intro.is-leaving .brand-intro-player{transform:none}}
 /* Speaker button: icon only, in the film's corner, shown once the film plays. */
-.brand-intro-sound{position:absolute;z-index:1;right:14px;bottom:16px;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;background:#081410a6;color:#fffbed;box-shadow:0 4px 16px #0006;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.brand-intro-sound{position:absolute;z-index:1;inset-inline-end:14px;bottom:16px;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;background:#081410a6;color:#fffbed;box-shadow:0 4px 16px #0006;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .brand-intro-sound[hidden]{display:none}
 .brand-intro-sound:hover{background:#081410d9}
 .brand-intro-sound .icon{width:24px;height:24px;stroke-width:1.8}
 .brand-intro-sound .brand-intro-sound-off,.brand-intro-sound.is-muted .brand-intro-sound-on{display:none}
 .brand-intro-sound.is-muted .brand-intro-sound-off{display:block}
-@media(max-width:600px){.brand-intro-choose{gap:12px}.brand-intro-languages{gap:8px}.brand-intro-languages button{min-height:42px;padding:8px 6px;font-size:14px}.brand-intro-sound{right:10px;bottom:12px;width:40px;height:40px}.brand-intro-sound .icon{width:20px;height:20px}}
+@media(max-width:600px){.brand-intro-choose{gap:12px}.brand-intro-languages{gap:8px}.brand-intro-languages button{min-height:42px;padding:8px 6px;font-size:14px}.brand-intro-sound{inset-inline-end:10px;bottom:12px;width:40px;height:40px}.brand-intro-sound .icon{width:20px;height:20px}}

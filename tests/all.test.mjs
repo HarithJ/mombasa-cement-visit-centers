@@ -7,6 +7,7 @@ const checks = [
  [process.execPath,'tests/booking-language.test.mjs'],
  [process.execPath,'tests/language-menu.test.mjs'],
  [process.execPath,'tests/privacy.test.mjs'],
+ [process.execPath,'tests/rtl.test.mjs'],
  [process.execPath,'tests/brand-intro.test.mjs'],
  [process.execPath,'tests/admin.test.mjs'],
  [process.execPath,'tests/admin-decisions.test.mjs'],

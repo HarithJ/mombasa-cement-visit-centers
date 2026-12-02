@@ -13,12 +13,14 @@ check($invitation['subject'] === 'Comment s’est passée votre visite à Galana
 check(str_starts_with($invitation['text'], "Bonjour Alex Martin,\nVous avez récemment réservé une visite à Galana Farm."), 'French feedback greeting and intro');
 check(str_contains($invitation['text'], 'Date de la visite : ven. 1 mai 2099'), 'French date and detail label');
 check(str_contains($invitation['text'], 'Donner votre avis') && str_contains($invitation['text'], 'https://visits.example.com/fr/feedback?token=abc'), 'French action label and link');
-check(str_contains($invitation['html'], '<html lang="fr">') && str_contains($invitation['html'], 'L’équipe Nyumba'), 'French email frame');
+check(str_contains($invitation['html'], '<html lang="fr" dir="ltr">') && str_contains($invitation['html'], 'L’équipe Nyumba'), 'French email frame');
 check(!preg_match('/\b(Hi|feedback|Visit date|Overnight|Warm regards)\b/', str_replace('/feedback?', '', $invitation['text'].$invitation['html'])), 'No English left in the French invitation');
 check(str_contains(FeedbackEmail::payload(['overnight' => 1] + $french, 'x')['text'], 'ven. 1 mai 2099 · Séjour d’une nuit'), 'French overnight note');
 $plain = FeedbackEmail::payload($english, 'https://visits.example.com/feedback?token=abc');
 check($plain['subject'] === 'How was your visit to Galana Farm?' && str_starts_with($plain['text'], "Hi Alex Martin,\nYou recently booked a visit to Galana Farm."), 'English invitation unchanged');
 check(str_contains(FeedbackEmail::payload(['overnight' => 1] + $english, 'x')['text'], 'Fri 1 May 2099 · Overnight stay'), 'English overnight note unchanged');
+$arabic = FeedbackEmail::payload(['language' => 'ar'] + $english, 'x');
+check($arabic['subject'] === 'كيف كانت زيارتك إلى Galana Farm؟' && str_contains($arabic['html'], '<html lang="ar" dir="rtl">'), 'Arabic invitation, right to left');
 check(str_starts_with(FeedbackEmail::payload(['language' => 'xx'] + $english, 'x')['text'], 'Hi Alex Martin,'), 'A language without a catalogue falls back to English');
 
 // The link scheduled for each booking language, and the form's messages

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/Translator.php';
+require_once __DIR__.'/SiteLanguage.php';
 // The branded frame every email shares. $content['language'] (default 'en') picks the catalogue for the frame's
 // own wording and the html lang attribute: a visitor's email passes the booking's language, staff emails leave it.
 final class EmailTemplate {
@@ -55,12 +56,15 @@ final class EmailTemplate {
     public static function html(array $content): string {
         $e = self::escape(...);
         $t = self::translator($content);
+        // Email clients ignore logical CSS sides, so the detail rows pick their physical side from the language's direction.
+        $direction = SiteLanguage::direction($t->language);
+        $start = $direction === 'rtl' ? 'right' : 'left';
         $body = '';
         foreach ($content['paragraphs'] as $paragraph) $body .= '<p style="margin:0 0 18px;font-size:16px;line-height:1.7;color:#31483e;overflow-wrap:anywhere;word-break:break-word;">'.$e($paragraph).'</p>';
         if (!empty($content['contactsFirst'])) $body .= self::contactsHtml($content);
         $body .= '<table width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:26px 0;">';
         foreach ($content['details'] as $label => $value) {
-            $body .= '<tr><th scope="row" align="left" valign="top" style="width:36%;padding:13px 10px 13px 0;border-bottom:1px solid #dfe5dc;font-size:13px;line-height:1.6;font-weight:400;color:#526459;">'.$t->html('email.label', ['label' => $label]).' </th><td valign="top" style="padding:13px 0;border-bottom:1px solid #dfe5dc;font-size:14px;line-height:1.6;color:#173f35;font-weight:600;word-break:break-word;overflow-wrap:anywhere;">'.$e((string)$value).'</td></tr>';
+            $body .= '<tr><th scope="row" align="'.$start.'" valign="top" style="width:36%;padding:'.($direction === 'rtl' ? '13px 0 13px 10px' : '13px 10px 13px 0').';border-bottom:1px solid #dfe5dc;font-size:13px;line-height:1.6;font-weight:400;color:#526459;">'.$t->html('email.label', ['label' => $label]).' </th><td valign="top" style="padding:13px 0;border-bottom:1px solid #dfe5dc;font-size:14px;line-height:1.6;color:#173f35;font-weight:600;word-break:break-word;overflow-wrap:anywhere;">'.$e((string)$value).'</td></tr>';
         }
         $body .= '</table>';
         foreach ($content['notes'] as $note) $body .= '<p style="margin:0 0 18px;font-size:15px;line-height:1.7;color:#31483e;overflow-wrap:anywhere;word-break:break-word;">'.$e($note).'</p>';
@@ -74,7 +78,7 @@ final class EmailTemplate {
             $body .= '<p style="margin:0 0 18px;font-size:15px;line-height:1.7;"><a href="'.$e($action['url']).'" style="color:#245e48;font-weight:bold;">'.$e($action['label']).'</a></p>';
         }
         if (empty($content['contactsFirst'])) $body .= self::contactsHtml($content);
-        return '<!doctype html><html lang="'.$t->language.'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.$e($content['title']).'</title></head>'
+        return '<!doctype html><html lang="'.$t->language.'" dir="'.$direction.'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.$e($content['title']).'</title></head>'
             .'<body style="margin:0;padding:0;background:#f3f2eb;font-family:Arial,Helvetica,sans-serif;">'
             .'<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">'.$e($content['preheader']).'</div>'
             .'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#f3f2eb"><tr><td align="center" style="padding:24px 12px;">'

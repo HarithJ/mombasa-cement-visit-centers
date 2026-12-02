@@ -18,9 +18,9 @@ try {
   // Only languages with a catalogue are offered (today English and French), in the film's order, each in its own words.
   const page = await browser.newPage();
   await page.goto(base + '/?from=whatsapp');
-  assert.deepEqual(await menuLinks(page), [['en', 'English', '/?from=whatsapp', 'page'], ['fr', 'Français', '/fr/?from=whatsapp', null]]);
+  assert.deepEqual(await menuLinks(page), [['en', 'English', '/?from=whatsapp', 'page'], ['fr', 'Français', '/fr/?from=whatsapp', null], ['ar', 'العربية', '/ar/?from=whatsapp', null]]);
   await page.goto(base + '/fr/?book=galana');
-  assert.deepEqual(await menuLinks(page), [['en', 'English', '/?book=galana', null], ['fr', 'Français', '/fr/?book=galana', 'page']]);
+  assert.deepEqual(await menuLinks(page), [['en', 'English', '/?book=galana', null], ['fr', 'Français', '/fr/?book=galana', 'page'], ['ar', 'العربية', '/ar/?book=galana', null]]);
   console.log('PASS the menu links every offered language to this page and query string, marking the current one');
 
   // Assistive technology hears a labelled navigation, a control named after the current language and which link is current.
