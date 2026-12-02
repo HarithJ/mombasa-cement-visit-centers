@@ -139,7 +139,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
         <div class="explorer-hero">
             <img class="explorer-landscape" src="assets/photos/galana/01-farm.webp" srcset="assets/photos/galana/responsive/01-farm-720.webp 720w, assets/photos/galana/responsive/01-farm-1024.webp 1024w, assets/photos/galana/01-farm.webp 1600w" sizes="100vw" alt="Long rows of young crops stretching to the horizon under a soft evening sky at Galana Farm" width="1600" height="900" fetchpriority="high">
             <div class="explorer-shade"></div>
-            <div class="explorer-intro wrap"><h1 id="hero-title">Visit<br>Galana<span class="hero-spark" aria-hidden="true">✳</span></h1><div class="explorer-promise"><ul class="explorer-pillars" aria-label="What Galana Farm is about"><li>Soil health</li><li>Wildlife</li><li>Agriculture</li><li>Agro-tourism</li></ul><a class="explorer-button" href="#destinations">Explore Galana Farm <?= icon('diagonal') ?></a></div></div>
+            <div class="explorer-intro wrap"><div class="explorer-heading"><h1 id="hero-title">Visit<br>Galana<span class="hero-spark" aria-hidden="true">✳</span></h1><ul class="explorer-pillars" aria-label="What Galana Farm is about"><li>Soil health</li><li>Wildlife</li><li>Agriculture</li><li>Agro-tourism</li></ul></div><div class="explorer-promise"><a class="explorer-button" href="#destinations">Explore Galana Farm <?= icon('diagonal') ?></a></div></div>
         </div>
         <div class="discovery-heading wrap"><p class="eyebrow">YOUR NEXT EXPERIENCE</p><h2>Good days start<br>with <span>curiosity.</span></h2></div>
         <div class="destinations wrap" id="destinations" aria-label="Galana Farm">
@@ -160,7 +160,6 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
                 </div>
                 </div>
                 <div class="destination-info">
-                    <p class="eyebrow category"><?= e($destination['category']) ?></p>
                     <h2><?= e($destination['name']) ?></h2>
                     <p class="destination-description"><?= e($destination['description']) ?></p>
                     <p class="destination-badge"><?= icon('moon') ?> Overnight stays on request</p>
