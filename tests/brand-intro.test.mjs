@@ -108,6 +108,19 @@ try {
  console.log('PASS a download that fails before the visitor chooses is retried when they choose');
  await early.close();
 
+ // A retry starts a new download, which cancels the play request still waiting on the old one (an AbortError).
+ // That is not the browser refusing to play, so the choices must not come back. Uses the browser's real play().
+ const stuck=await browser.newContext();const stuckPage=await stuck.newPage();stuckPage.setDefaultTimeout(6000);
+ await holdFilm(stuckPage);await stuckPage.goto(url);
+ await stuckPage.locator('#brand-intro').waitFor({state:'visible'});
+ await stuckPage.getByRole('button',{name:'English'}).click();
+ await stuckPage.waitForFunction(()=>document.querySelector('#brand-intro video').getAttribute('src').endsWith('?retry=1'),null,{timeout:15000});
+ await stuckPage.waitForTimeout(500);
+ assert.equal(await stuckPage.locator('.brand-intro-choose').isVisible(),false,'a retry does not bring the choices back');
+ assert.ok(await stuckPage.locator('#brand-intro').isVisible());
+ console.log('PASS a stalled film is retried without asking for the language again');
+ await stuck.close();
+
  const broken=await browser.newContext();const brokenPage=await broken.newPage();brokenPage.setDefaultTimeout(6000);
  const warnings=[];brokenPage.on('console',m=>{if(m.type()==='warning')warnings.push(m.text());});
  await brokenPage.addInitScript(soundPolicy);

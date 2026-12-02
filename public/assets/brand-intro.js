@@ -48,7 +48,8 @@
       (choices.find(choice => choice.classList.contains('is-suggested')) || suggested).focus({preventScroll: true});
     };
     // If a browser still refuses to play, ask again: another tap is another chance to play.
-    const start = () => video.play().catch(() => { if (!finished && started) showChoices(); });
+    // An AbortError only means a newer download (a retry) replaced the one this play was waiting on.
+    const start = () => video.play().catch(error => { if (error?.name !== 'AbortError' && !finished && started) showChoices(); });
     behind.forEach(element => { element.inert = true; });
     intro.hidden = false;
     // Download the suggested dub straight away, so it is ready while the visitor chooses.
