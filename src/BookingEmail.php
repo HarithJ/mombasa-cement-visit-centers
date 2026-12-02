@@ -2,33 +2,38 @@
 declare(strict_types=1);
 require_once __DIR__.'/EmailTemplate.php';
 require_once __DIR__.'/PhoneNumber.php';
+require_once __DIR__.'/SiteLanguage.php';
+require_once __DIR__.'/Translator.php';
 require_once __DIR__.'/VisitScenario.php';
 // The emails sent when a visit is requested: the visitor's "request received" and each user's "please confirm".
+// Visitor emails are written in the booking's language (bookings made before languages existed have none: English);
+// staff emails stay English and name the visitor's language when it isn't English.
 final class BookingEmail {
     public static function configured(): bool { return getenv('BOOKING_EMAIL_ENABLED') === '1'; }
 
     public static function visitorPayload(array $booking): array {
-        $facts = self::facts($booking);
-        $scenarioLines = [
-            'day' => null,
-            'day_transport' => "You've also asked for transport. We'll confirm it together with your visit.",
-            'overnight' => "You've also asked to stay overnight. We'll confirm it together with your visit.",
-            'overnight_transport' => "You've also asked for transport and an overnight stay. We'll confirm both together with your visit.",
-        ];
+        $t = self::visitorText($booking);
+        $facts = self::facts($booking, $t);
+        $ref = ['reference' => $booking['reference']];
         $content = [
-            'title' => "We've received your request.", 'eyebrow' => 'Awaiting confirmation', 'preheader' => $facts['preheader'],
-            'paragraphs' => array_values(array_filter(['Hi '.$booking['full_name'].',', 'Thanks for asking to visit '.$facts['place'].' on '.$facts['date'].' at '.$facts['time'].'. The Galana team will check the date and confirm by email and SMS, usually within a day.', $scenarioLines[$facts['scenario']]])),
-            'details' => $facts['details'] + ['Status' => 'Awaiting confirmation'],
-            'notes' => ["Your visit isn't confirmed yet. Please don't travel until you hear from us."],
-            'contacts' => $facts['team']['people'], 'contactHeading' => 'Questions before your visit?',
-            'footer' => 'Please keep your booking reference: '.$booking['reference'],
+            'language' => $t->language,
+            'title' => $t->text('email.received.title'), 'eyebrow' => $t->text('email.received.eyebrow'), 'preheader' => $facts['preheader'],
+            'paragraphs' => array_values(array_filter([
+                $t->text('message.greeting', ['name' => $booking['full_name']]),
+                $t->text('email.received.intro', ['visit' => $facts['visit']]),
+                $facts['scenario'] === 'day' ? null : $t->text('email.received.'.$facts['scenario']),
+            ])),
+            'details' => $facts['details'] + [$t->text('message.detail.status') => $t->text('message.status.awaiting')],
+            'notes' => [$t->text('email.received.note')],
+            'contacts' => $facts['team']['people'], 'contactHeading' => $t->text('message.contact_heading'),
+            'footer' => $t->text('message.keep_reference', $ref),
         ];
-        return self::payload([$booking['email']], 'Your request to visit '.$facts['place'].' — '.$booking['reference'], $content);
+        return self::payload([$booking['email']], $t->text('email.received.subject', ['place' => $facts['place']] + $ref), $content);
     }
 
     // One user's copy of the new-booking email, with their own Accept and Reject links.
     public static function requestPayload(array $booking, array $user, string $acceptUrl, string $rejectUrl): array {
-        $facts = self::facts($booking);
+        $facts = self::facts($booking, new Translator('en'));
         $scenarioLines = [
             'day' => 'No transport or overnight stay was requested.',
             'day_transport' => "They've asked for company transport.",
@@ -41,6 +46,7 @@ final class BookingEmail {
                 'Hi '.EmailTemplate::firstName($user['name']).',',
                 $booking['full_name'].' has asked to visit '.$facts['place'].' on '.$facts['date'].' at '.$facts['time'].' for a total of '.$facts['people'].'.',
                 $scenarioLines[$facts['scenario']],
+                ...self::languageLine($booking),
                 'Please accept or reject the visit. The first person to decide settles it, and everyone else is told.',
             ],
             'details' => self::visitorDetails($booking, $facts),
@@ -58,42 +64,45 @@ final class BookingEmail {
     // The visitor's email after a decision. A rejection names the decider as the contact and never gives the reason.
     // $changed: the booking was decided before, so this reverses an earlier decision.
     public static function decisionVisitorPayload(array $booking, array $decider, string $decision, bool $changed): array {
-        $facts = self::facts($booking);
-        $ref = $booking['reference'];
-        $visit = $facts['place'].' on '.$facts['date'].' at '.$facts['time'];
+        $t = self::visitorText($booking);
+        $facts = self::facts($booking, $t);
+        $ref = ['reference' => $booking['reference']];
+        $visit = ['visit' => $facts['visit']];
+        $greeting = $t->text('message.greeting', ['name' => $booking['full_name']]);
+        $status = $t->text('message.detail.status');
         if ($decision === 'confirmed') {
-            $scenarioLines = [
-                'day' => 'Keep your booking reference handy, and get in touch if you have any questions before you arrive.',
-                'day_transport' => 'Your transport is confirmed too. Our team will contact you about pickup details.',
-                'overnight' => "Your overnight stay is confirmed too. Our team will contact you if there's anything to arrange.",
-                'overnight_transport' => 'Your transport and overnight stay are confirmed too. Our team will contact you about pickup details.',
-            ];
             $details = $facts['details'];
-            if (!empty($booking['transport_requested'])) $details['Transport'] = 'Confirmed';
-            if (!empty($booking['overnight'])) $details['Overnight stay'] = 'Confirmed';
+            if (!empty($booking['transport_requested'])) $details[$t->text('message.detail.transport')] = $t->text('message.value.confirmed');
+            if (!empty($booking['overnight'])) $details[$t->text('message.detail.overnight')] = $t->text('message.value.confirmed');
             $content = [
-                'title' => 'We look forward to welcoming you.', 'eyebrow' => 'Your visit is confirmed', 'preheader' => $facts['preheader'],
-                'paragraphs' => ['Hi '.$booking['full_name'].',', $changed ? "Good news: we've been able to confirm your visit to $visit after all." : "Good news: your visit to $visit is confirmed.", $scenarioLines[$facts['scenario']]],
-                'details' => $details + ['Status' => 'Confirmed'], 'notes' => [],
-                'contacts' => $facts['team']['people'], 'contactHeading' => 'Questions before your visit?',
-                'footer' => 'Please keep your booking reference: '.$ref,
+                'language' => $t->language,
+                'title' => $t->text('email.confirmed.title'), 'eyebrow' => $t->text('email.confirmed.eyebrow'), 'preheader' => $facts['preheader'],
+                'paragraphs' => [$greeting, $t->text($changed ? 'email.confirmed.intro_changed' : 'email.confirmed.intro', $visit), $t->text('email.confirmed.'.$facts['scenario'])],
+                'details' => $details + [$status => $t->text('message.status.confirmed')], 'notes' => [],
+                'contacts' => $facts['team']['people'], 'contactHeading' => $t->text('message.contact_heading'),
+                'footer' => $t->text('message.keep_reference', $ref),
             ];
-            return self::payload([$booking['email']], 'Your visit to '.$facts['place'].' is confirmed — '.$ref, $content);
+            return self::payload([$booking['email']], $t->text('email.confirmed.subject', ['place' => $facts['place']] + $ref), $content);
         }
         $content = [
-            'title' => $changed ? 'We can no longer host your visit on this date.' : "We can't host your visit on this date.", 'eyebrow' => 'Visit not confirmed', 'preheader' => $facts['preheader'],
-            'paragraphs' => ['Hi '.$booking['full_name'].',', $changed ? "Sorry, we're no longer able to host your visit to $visit, which we'd confirmed earlier." : "Sorry, we're unable to confirm your visit to $visit.", 'Please contact '.$decider['name'].' to talk about it or find another date:'],
+            'language' => $t->language,
+            'title' => $t->text($changed ? 'email.rejected.title_changed' : 'email.rejected.title'), 'eyebrow' => $t->text('email.rejected.eyebrow'), 'preheader' => $facts['preheader'],
+            'paragraphs' => [$greeting, $t->text($changed ? 'email.rejected.intro_changed' : 'email.rejected.intro', $visit), $t->text('email.rejected.contact', ['name' => $decider['name']])],
             'contacts' => [['name' => $decider['name'], 'phone' => $decider['phone'], 'tel' => PhoneNumber::tel($decider['phone']), 'email' => $decider['email']]],
             'contactsFirst' => true,
-            'details' => ['Booking reference' => $ref, 'Visit date' => $facts['date'], 'Time' => $facts['time'], 'Attendees' => (string)$booking['attendees'], 'Status' => 'Not confirmed'], 'notes' => [],
-            'footer' => 'Please quote your booking reference: '.$ref,
+            'details' => [
+                $t->text('message.detail.reference') => $booking['reference'], $t->text('message.detail.visit_date') => $facts['date'],
+                $t->text('message.detail.time') => $facts['time'], $t->text('message.detail.attendees') => (string)$booking['attendees'],
+                $status => $t->text('message.status.not_confirmed'),
+            ], 'notes' => [],
+            'footer' => $t->text('message.quote_reference', $ref),
         ];
-        return self::payload([$booking['email']], ($changed ? 'Change to your visit to ' : 'About your visit request to ').$facts['place'].' — '.$ref, $content);
+        return self::payload([$booking['email']], $t->text($changed ? 'email.rejected.subject_changed' : 'email.rejected.subject', ['place' => $facts['place']] + $ref), $content);
     }
 
     // One other user's "who decided what" email: no buttons, just a link to the booking in the admin panel.
     public static function decisionTeamPayload(array $booking, array $recipient, array $decider, string $decision, ?string $reason, bool $changed, string $adminUrl): array {
-        $facts = self::facts($booking);
+        $facts = self::facts($booking, new Translator('en'));
         $who = $decider['name']; $visitor = $booking['full_name'];
         $confirmed = $decision === 'confirmed';
         $visit = $visitor."'s visit to ".$facts['place'].' on '.$facts['date'].' at '.$facts['time'].' ('.$facts['people'].')';
@@ -110,24 +119,52 @@ final class BookingEmail {
         return self::payload([$recipient['email']], $by.': visit on '.$facts['date'].' — '.$booking['reference'], $content);
     }
 
-    private static function facts(array $booking): array {
+    // The visitor's text in the booking's language. A stored language with no catalogue reads as English.
+    public static function visitorText(array $booking): Translator {
+        $language = $booking['language'] ?? 'en';
+        return new Translator(in_array($language, SiteLanguage::offered(), true) ? $language : 'en');
+    }
+
+    // The visit's place, date, time and detail rows, worded by $t: the booking's language for the visitor,
+    // English for staff.
+    private static function facts(array $booking, Translator $t): array {
         $contacts = require __DIR__.'/../config/contacts.php';
         $team = $contacts[$booking['destination']];
-        $date = EmailTemplate::date($booking['visit_date']);
-        $time = (new DateTimeImmutable($booking['booked_time'], new DateTimeZone('Africa/Nairobi')))->format('g:i a').' EAT';
-        $details = ['Booking reference' => $booking['reference'], 'Destination' => $team['name'], 'Visit date' => $date, 'Time' => $time, 'Attendees' => (string)$booking['attendees'], 'Transport' => !empty($booking['transport_requested']) ? 'Requested (subject to availability)' : 'Not requested'];
-        if ($booking['overnight']) $details['Overnight stay'] = 'Requested (subject to availability)';
+        $date = EmailTemplate::date($booking['visit_date'], $t->language);
+        $time = self::time($booking, $t);
+        $requested = fn(bool $asked) => $t->text($asked ? 'message.value.requested' : 'message.value.not_requested');
+        $details = [
+            $t->text('message.detail.reference') => $booking['reference'], $t->text('message.detail.destination') => $team['name'],
+            $t->text('message.detail.visit_date') => $date, $t->text('message.detail.time') => $time,
+            $t->text('message.detail.attendees') => (string)$booking['attendees'], $t->text('message.detail.transport') => $requested(!empty($booking['transport_requested'])),
+        ];
+        if ($booking['overnight']) $details[$t->text('message.detail.overnight')] = $requested(true);
         return [
             'team' => $team, 'place' => $team['name'], 'date' => $date, 'time' => $time, 'details' => $details,
-            'people' => $booking['attendees'].' '.((int)$booking['attendees'] === 1 ? 'person' : 'people'),
+            'visit' => $t->text('message.visit', ['place' => $team['name'], 'date' => $date, 'time' => $time]),
+            'people' => $t->plural('count.people', (int)$booking['attendees']),
             'scenario' => VisitScenario::key($booking),
             'preheader' => $team['name'].' · '.$date.' · '.$time.' · '.$booking['reference'],
         ];
     }
 
+    // The booked time with its time zone ("9:00 am EAT"), shared with the SMS.
+    public static function time(array $booking, Translator $t): string {
+        return $t->text('message.time', ['time' => $t->time(substr($booking['booked_time'], 0, 5))]);
+    }
+
+    // Staff emails say when the visitor booked in another language, since everything we send them is in it.
+    private static function languageLine(array $booking): array {
+        $language = $booking['language'] ?? 'en';
+        if ($language === 'en') return [];
+        $name = SiteLanguage::englishName($language);
+        return ["They booked in $name, so the emails and SMS we send them are in $name."];
+    }
+
     // The visit details plus who the visitor is and how to reach them, for the team's emails.
     private static function visitorDetails(array $booking, array $facts): array {
-        return $facts['details'] + ['Visitor' => $booking['full_name'], 'Organization' => ($booking['organization'] ?? '') ?: 'Not provided', 'Phone' => $booking['phone'], 'Email' => $booking['email'] ?: 'Not provided'];
+        $language = $booking['language'] ?? 'en';
+        return $facts['details'] + ($language === 'en' ? [] : ['Language' => SiteLanguage::englishName($language)]) + ['Visitor' => $booking['full_name'], 'Organization' => ($booking['organization'] ?? '') ?: 'Not provided', 'Phone' => $booking['phone'], 'Email' => $booking['email'] ?: 'Not provided'];
     }
 
     private static function payload(array $to, string $subject, array $content): array {

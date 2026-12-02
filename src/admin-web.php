@@ -34,10 +34,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') EmailDispatch::afterResponse($dbPath)
 $destinations = array_map(fn($destination) => $destination['name'], Schedule::load());
 // Bookings kept from destinations no longer offered stay listed under a generic label.
 function adminPlace(array $destinations, string $key): string { return $destinations[$key] ?? 'Retired destination'; }
-// A booking's language, by its English name: staff pages are English, and not every language's own name reads to staff.
-function adminLanguage(string $code): string {
-    return ['en' => 'English', 'sw' => 'Swahili', 'fr' => 'French', 'es' => 'Spanish', 'de' => 'German', 'it' => 'Italian', 'ar' => 'Arabic', 'hi' => 'Hindi', 'zh' => 'Chinese'][$code] ?? strtoupper($code);
-}
+// A booking's language, by its English name (shared with the staff emails and SMS).
+function adminLanguage(string $code): string { return SiteLanguage::englishName($code); }
 foreach (['q', 'destination', 'status', 'from', 'to'] as $key) {
     $filters[$key] = is_string($_GET[$key] ?? '') ? trim($_GET[$key] ?? '') : '';
     if (isset($_GET[$key]) && !is_string($_GET[$key])) $error = 'Please check the filters.';

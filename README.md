@@ -43,6 +43,8 @@ The address decides the language: English is unprefixed (`/`, `/privacy`), every
 
 A booking keeps its booking language: the site language of the address its form was posted to (`/fr/` books in French), set by the server and never taken from a posted field. Migration `023-booking-language.sql` adds `bookings.language`; earlier bookings read as English. On `/fr/` the form's errors, time slots, dates and confirmation are French, dates built from the catalogue's month and weekday names rather than PHP's `intl`. Staff see each booking's language, by its English name, in the admin list, the booking page and the CSV export. `node tests/booking-language.test.mjs` covers this.
 
+The visitor's booking emails and SMS (request received, confirmed, declined) are written in the booking language when they are queued, including the email frame's sign-off and its `lang`; their text is the `message.*`, `email.*` and `sms.*` keys of the catalogue. Messages already queued keep the language they were built in. Staff emails and SMS stay English and, for a booking not in English, name its language ("They booked in French…", a "Language" detail, "books in French" in the SMS). `php tests/visitor-messages.test.php` covers this. The feedback invitation is still English.
+
 ## Development-only browser tests
 
 ```sh
