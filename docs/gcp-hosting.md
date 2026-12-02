@@ -35,6 +35,27 @@ Only TCP 80/443 are publicly allowed. The VM has no service account. Secure Boot
 
 ## Domain and deployment
 
+### 2026-12-02 dubbed brand film release
+
+Deployed `galana-only` commit `d254c9e` as
+`/srv/visit-nyumba/releases/galana-only-d254c9e` (git archive of `public`,
+`src`, `config`, `migrations` and `bin`; 160 files, root:www-data, 750/640),
+replacing `galana-only-c0de8cf`, which remains for rollback. Before switching,
+the database was backed up to
+`/var/backups/visit-nyumba/pre-deploy-d254c9e-20261202T064256Z.sqlite`
+(integrity `ok`, 32 bookings). No migrations changed. PHP-FPM was reloaded.
+
+The brand film is no longer on the server: its four dubs are served from the
+public Cloud Storage bucket `visit-galana-media` (this project, `africa-south1`,
+uniform access, `allUsers` object viewer), under `brand-video/`. See the README
+for `bin/upload-brand-video.php`.
+
+Post-deploy checks: homepage lists the four bucket film URLs, all local
+CSS/JavaScript assets and the poster return 200, the old
+`assets/video/brand-video.mp4` returns 404, `/admin` redirects to login, the
+Kiswahili dub played with sound from the bucket in a browser, and Nginx and
+PHP-FPM are active with no new error entries.
+
 ### 2026-10-23 homepage redesign release
 
 Deployed `homepage-redesign` commit `9348c32` as
