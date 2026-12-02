@@ -1,0 +1,21 @@
+/* The header language menu (src/views/language-menu.php). It sits at the inline end of the header, level with the
+   logo (the logo stays centred), in white over the hero photograph and in ink once the header turns into a light bar. */
+.header .header-inner{position:relative}
+.language-menu{position:absolute;inset-block:0;inset-inline-end:0;padding-block:inherit;display:flex;align-items:center;font-size:12px;font-weight:750;letter-spacing:.06em}
+.language-menu details{position:relative}
+.language-menu summary{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:1px solid #fffbed4d;border-radius:999px;color:#fffbed;text-shadow:0 1px 8px #0d2a2366;cursor:pointer;list-style:none;transition:background .2s,border-color .2s,color .2s}
+.language-menu summary::-webkit-details-marker{display:none}
+.language-menu summary:hover,.language-menu details[open] summary{background:#fffbed26;border-color:#fffbedaa}
+.language-menu summary:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+.language-menu-globe{width:16px;height:16px;flex:none}
+.header.is-scrolled .language-menu summary{color:var(--ink);border-color:#173f3533;text-shadow:none}
+.header.is-scrolled .language-menu summary:hover,.header.is-scrolled .language-menu details[open] summary{background:#173f350d;border-color:#173f3566}
+.language-menu ul{position:absolute;inset-inline-end:0;top:calc(100% + 8px);min-width:160px;margin:0;padding:6px;list-style:none;background:#fffbed;border-radius:12px;box-shadow:0 12px 32px #0d2a2333,0 0 0 1px #173f351a}
+.language-menu li a{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:0 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600;letter-spacing:0}
+.language-menu li a:hover{background:#173f350d}
+.language-menu li a:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
+/* The current language: bold, with a check mark (aria-current tells assistive technology). */
+.language-menu a[aria-current]{font-weight:800}
+.language-menu a[aria-current]:after{content:'';width:14px;height:8px;margin-top:-4px;border:solid var(--orange);border-width:0 0 2px 2px;transform:rotate(-45deg)}
+@media(max-width:700px){.language-menu summary{padding:0 12px;gap:6px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.language-menu summary{transition:none}}

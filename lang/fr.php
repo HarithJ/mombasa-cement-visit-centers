@@ -15,6 +15,8 @@ return [
     'film.unmute' => 'Activer le son du film',
     'film.choose_language' => 'Choisissez une langue pour le film',
 
+    'language_menu.label' => 'Langue',
+
     // Homepage
     'page.skip_link' => 'Aller à Galana Farm',
     'page.noscript' => 'Les réservations fonctionnent sans JavaScript. Le défilement des photos nécessite JavaScript.',
