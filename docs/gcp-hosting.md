@@ -35,6 +35,20 @@ Only TCP 80/443 are publicly allowed. The VM has no service account. Secure Boot
 
 ## Domain and deployment
 
+### 2026-12-02 brand film retry release
+
+Deployed `galana-only` commit `64eb945` as
+`/srv/visit-nyumba/releases/galana-only-64eb945` (same archive layout and
+permissions as below), replacing `galana-only-d254c9e`, which remains for
+rollback. Database backed up first to
+`/var/backups/visit-nyumba/pre-deploy-64eb945-20261202T070226Z.sqlite`
+(integrity `ok`, 32 bookings). No migrations changed. PHP-FPM was reloaded.
+
+The release keeps the film's language choices up when the early download
+fails and retries failed or stalled loads from a fresh URL; failures are
+logged in the browser console as `[brand film] could not load`. Checked live:
+the new script is served and the Chinese dub played with sound.
+
 ### 2026-12-02 dubbed brand film release
 
 Deployed `galana-only` commit `d254c9e` as
