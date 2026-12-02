@@ -92,12 +92,35 @@ try {
  console.log('PASS when the browser refuses to play, the visitor can choose again');
  await refused.context.close();
 
+ // A download that fails before the visitor chooses (for example a broken cached copy) keeps the choices up;
+ // the click starts a fresh download.
+ const early=await browser.newContext();const earlyPage=await early.newPage();earlyPage.setDefaultTimeout(6000);
+ await earlyPage.addInitScript(soundPolicy);
+ await earlyPage.route('**/test-films/**',route=>route.abort());
+ await earlyPage.goto(url);
+ await earlyPage.waitForFunction(()=>document.querySelector('#brand-intro video')?.error);
+ await earlyPage.waitForTimeout(300);
+ assert.ok(await earlyPage.locator('.brand-intro-choose').isVisible(),'a failed early download does not close the choices');
+ await earlyPage.unroute('**/test-films/**');await holdFilm(earlyPage);
+ await earlyPage.getByRole('button',{name:'English'}).click();
+ assert.ok(await earlyPage.locator('#brand-intro video').evaluate((v,films)=>v.src===`${films}/brand-video-en-v1.mp4?retry=0`&&!v.muted,films),'the click downloads the film afresh and plays it with sound');
+ assert.ok(await earlyPage.locator('#brand-intro').isVisible());
+ console.log('PASS a download that fails before the visitor chooses is retried when they choose');
+ await early.close();
+
  const broken=await browser.newContext();const brokenPage=await broken.newPage();brokenPage.setDefaultTimeout(6000);
- await brokenPage.route('**/test-films/**',route=>route.abort());
+ const warnings=[];brokenPage.on('console',m=>{if(m.type()==='warning')warnings.push(m.text());});
+ await brokenPage.addInitScript(soundPolicy);
+ const tried=[];
+ await brokenPage.route('**/test-films/**',route=>{tried.push(new URL(route.request().url()).search);return route.abort();});
  await brokenPage.goto(url);
+ await brokenPage.locator('#brand-intro').waitFor({state:'visible'});
+ await brokenPage.getByRole('button',{name:'Kiswahili'}).click();
  await brokenPage.locator('#brand-intro').waitFor({state:'detached'});
  assert.equal(await brokenPage.locator('main').evaluate(m=>m.inert),false);
- console.log('PASS a film that fails to load does not trap the visitor');
+ for(const attempt of ['?retry=0','?retry=1','?retry=2'])assert.ok(tried.includes(attempt),`the film was tried again (${attempt})`);
+ assert.ok(warnings.some(w=>w.startsWith('[brand film] could not load')),'each failure is logged with its reason');
+ console.log('PASS a film that still fails after two retries does not trap the visitor');
  await broken.close();
 
  const html=await (await fetch(`http://127.0.0.1:${defaultPort}/`)).text();

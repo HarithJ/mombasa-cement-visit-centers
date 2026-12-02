@@ -2,7 +2,7 @@
 // Shows the brand film on every page load before the page can be used.
 // The visitor first chooses a language; that click lets the browser play the film with sound.
 // Every visitor watches it to the end (a reload asks and starts it again); it then fades into the page.
-// It only lets the visitor in early if the film fails to play.
+// It only lets the visitor in early if the film still fails to play after retrying.
 // Loaded synchronously in <head> so the page never flashes before the film covers it.
 (() => {
   const root = document.documentElement;
@@ -51,13 +51,24 @@
     const start = () => video.play().catch(() => { if (!finished && started) showChoices(); });
     behind.forEach(element => { element.inert = true; });
     intro.hidden = false;
-    // Download the suggested dub straight away, so it is ready (or fails fast) while the visitor chooses.
+    // Download the suggested dub straight away, so it is ready while the visitor chooses.
     video.preload = 'auto';
     video.src = suggested.dataset.src;
+    // A load that fails is retried with a fresh URL (skipping any broken cached copy), resuming where it stopped.
+    let chosen = null, retries = 0, preloadFailed = false;
+    const retry = () => {
+      retries += 1;
+      const at = video.currentTime;
+      video.src = `${chosen}?retry=${retries}`;
+      if (at) video.addEventListener('loadedmetadata', () => { video.currentTime = at; }, {once: true});
+      start();
+    };
     choices.forEach(choice => choice.addEventListener('click', () => {
       choices.forEach(other => other.classList.toggle('is-suggested', other === choice));
       try { localStorage.setItem(remembered, choice.dataset.language); } catch {}
-      if (video.getAttribute('src') !== choice.dataset.src) video.src = choice.dataset.src;
+      chosen = choice.dataset.src;
+      if (preloadFailed) { preloadFailed = false; video.src = `${chosen}?retry=0`; }
+      else if (!video.getAttribute('src').startsWith(chosen)) video.src = chosen;
       // The click is a user gesture, so the film can play with sound.
       video.muted = false;
       showSound();
@@ -68,8 +79,14 @@
       start();
     }));
     video.addEventListener('ended', () => finish(true));
-    // Never trap a visitor behind a film that cannot load.
-    video.addEventListener('error', () => finish(false));
+    video.addEventListener('error', () => {
+      if (finished) return;
+      console.warn('[brand film] could not load', video.currentSrc, video.error?.code, video.error?.message);
+      // Before the visitor chooses, keep the choices up: their click starts a fresh download.
+      if (!started) { preloadFailed = true; return; }
+      // Never trap a visitor behind a film that cannot load.
+      if (retries < 2) retry(); else finish(false);
+    });
     video.addEventListener('timeupdate', () => {
       if (video.duration) bar.style.width = `${Math.min(100, video.currentTime / video.duration * 100)}%`;
     });
@@ -77,12 +94,13 @@
     video.addEventListener('pause', () => { if (!finished && started && !video.ended && document.visibilityState === 'visible') start(); });
     document.addEventListener('visibilitychange', () => { if (!finished && started && document.visibilityState === 'visible' && video.paused) start(); });
     sound.addEventListener('click', () => { video.muted = !video.muted; showSound(); });
-    // If playback makes no progress for 20 seconds (a stalled download), let the visitor in.
+    // If playback makes no progress for 10 seconds, retry the download; after 20 seconds, let the visitor in.
     let last = -1, stalled = 0;
     const watchdog = setInterval(() => {
       if (!started || document.visibilityState !== 'visible') { stalled = 0; return; }
       stalled = video.currentTime === last ? stalled + 1 : 0;
       last = video.currentTime;
+      if (stalled === 10 && retries < 2) { console.warn('[brand film] stalled, retrying', video.currentSrc); retry(); }
       if (stalled >= 20) finish(false);
     }, 1000);
     suggested.focus({preventScroll: true});
