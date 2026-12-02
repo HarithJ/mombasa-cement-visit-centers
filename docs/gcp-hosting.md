@@ -35,6 +35,16 @@ Only TCP 80/443 are publicly allowed. The VM has no service account. Secure Boot
 
 ## Domain and deployment
 
+### 2026-12-02 brand film retry fix
+
+Deployed `galana-only` commit `e264bf4` as
+`/srv/visit-nyumba/releases/galana-only-e264bf4`, replacing
+`galana-only-64eb945` (kept for rollback). Database backed up first to
+`/var/backups/visit-nyumba/pre-deploy-e264bf4-20261202T071203Z.sqlite`
+(integrity `ok`, 32 bookings). No migrations changed. PHP-FPM was reloaded.
+A film retry no longer brings the language choices back. Checked live: the new
+script is served and `/admin` still redirects.
+
 ### 2026-12-02 brand film retry release
 
 Deployed `galana-only` commit `64eb945` as
