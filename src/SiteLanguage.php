@@ -27,9 +27,21 @@ final class SiteLanguage {
         return ['language' => $code, 'path' => $rest];
     }
 
+    // Which way the language's text runs, for <html dir>: Arabic is right to left, the others left to right.
+    // The stylesheets use logical sides (inline-start/end), so the layout follows this one attribute.
+    public static function direction(string $language): string {
+        return in_array($language, ['ar'], true) ? 'rtl' : 'ltr';
+    }
+
     // The address of $path (an unprefixed site path such as '/' or '/privacy') in $language, with an optional
     // query string. The header menu and the film's language switch use this to build "this page in language X".
     public static function url(string $language, string $path = '/', string $query = ''): string {
         return ($language === 'en' ? '' : '/'.$language).$path.($query === '' ? '' : '?'.ltrim($query, '?'));
+    }
+
+    // A language by its English name, for staff: admin and staff messages are English, and not every language's
+    // own name reads to staff. An unknown code shows as itself in capitals.
+    public static function englishName(string $code): string {
+        return ['en' => 'English', 'sw' => 'Swahili', 'fr' => 'French', 'es' => 'Spanish', 'de' => 'German', 'it' => 'Italian', 'ar' => 'Arabic', 'hi' => 'Hindi', 'zh' => 'Chinese'][$code] ?? strtoupper($code);
     }
 }

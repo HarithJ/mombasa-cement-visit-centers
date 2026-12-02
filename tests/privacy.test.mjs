@@ -11,15 +11,15 @@ const base = 'http://127.0.0.1:8142';
 const server = spawn('php', ['-S', '127.0.0.1:8142', '-t', 'public'], { env: { ...process.env, BOOKING_DB: join(storage, 'bookings.sqlite'), BOOKING_SESSION_PATH: storage, BOOKING_SITE_URL: 'https://example.com' }, stdio: 'ignore' });
 const head = html => html.slice(0, html.indexOf('</head>'));
 const links = html => [...head(html).matchAll(/<link rel="(alternate|canonical)"(?: hreflang="([^"]+)")? href="([^"]+)">/g)].map(([, rel, lang, href]) => `${rel} ${lang ?? '-'} ${href}`);
-const alternates = ['alternate en https://example.com/privacy', 'alternate fr https://example.com/fr/privacy', 'alternate x-default https://example.com/privacy'];
+const alternates = ['alternate en https://example.com/privacy', 'alternate fr https://example.com/fr/privacy', 'alternate ar https://example.com/ar/privacy', 'alternate x-default https://example.com/privacy'];
 let browser;
 try {
   for (let i = 0; i < 50; i++) { try { if ((await fetch(base)).ok) break; } catch {} await new Promise(resolve => setTimeout(resolve, 100)); }
 
   const english = await (await fetch(base + '/privacy')).text();
   const french = await (await fetch(base + '/fr/privacy')).text();
-  assert.match(english, /<html lang="en">/);
-  assert.match(french, /<html lang="fr">/);
+  assert.match(english, /<html lang="en" dir="ltr">/);
+  assert.match(french, /<html lang="fr" dir="ltr">/);
   assert.deepEqual(links(english), ['canonical - https://example.com/privacy', ...alternates]);
   assert.deepEqual(links(french), ['canonical - https://example.com/fr/privacy', ...alternates]);
   console.log('PASS the privacy notice declares its language and lists every language version with its own canonical address');

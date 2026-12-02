@@ -50,7 +50,7 @@ function icon(string $name, string $class = ''): string {
         'sound-on' => '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
         'sound-off' => '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
     ];
-    return '<svg class="icon '.e($class).'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$paths[$name].'</svg>';
+    return '<svg class="icon icon-'.$name.' '.e($class).'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'.$paths[$name].'</svg>';
 }
 $mapLinks = require __DIR__.'/../config/locations.php';
 $routeIllustrations = require __DIR__.'/../config/route-illustrations.php';
@@ -95,7 +95,7 @@ $scriptText = ['language' => $siteLanguage, 'text' => $siteText->script(['film.'
 $formLocation = isset($destinations[$confirmation['destination'] ?? $input['location'] ?? '']) ? ($confirmation['destination'] ?? $input['location']) : 'galana';
 ?>
 <!doctype html>
-<html lang="<?= e($siteLanguage) ?>">
+<html lang="<?= e($siteLanguage) ?>" dir="<?= SiteLanguage::direction($siteLanguage) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -169,7 +169,7 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
         <div class="explorer-hero">
             <img class="explorer-landscape" src="/assets/photos/galana/01-farm.webp" srcset="/assets/photos/galana/responsive/01-farm-720.webp 720w, /assets/photos/galana/responsive/01-farm-1024.webp 1024w, /assets/photos/galana/01-farm.webp 1600w" sizes="100vw" alt="<?= t('hero.photo_alt') ?>" width="1600" height="900" fetchpriority="high">
             <div class="explorer-shade"></div>
-            <div class="explorer-intro wrap"><div class="explorer-heading"><h1 id="hero-title">Visit<br>Galana<span class="hero-spark" aria-hidden="true">✳</span></h1><ul class="explorer-pillars" aria-label="<?= t('hero.pillars_label') ?>"><li><?= t('hero.pillar.soil_health') ?></li><li><?= t('hero.pillar.wildlife') ?></li><li><?= t('hero.pillar.agriculture') ?></li><li><?= t('hero.pillar.agro_tourism') ?></li></ul></div><div class="explorer-promise"><a class="explorer-button" href="#destinations"><?= t('hero.explore') ?> <?= icon('diagonal') ?></a></div></div>
+            <div class="explorer-intro wrap"><div class="explorer-heading"><h1 id="hero-title" lang="en" dir="ltr">Visit<br>Galana<span class="hero-spark" aria-hidden="true">✳</span></h1><ul class="explorer-pillars" aria-label="<?= t('hero.pillars_label') ?>"><li><?= t('hero.pillar.soil_health') ?></li><li><?= t('hero.pillar.wildlife') ?></li><li><?= t('hero.pillar.agriculture') ?></li><li><?= t('hero.pillar.agro_tourism') ?></li></ul></div><div class="explorer-promise"><a class="explorer-button" href="#destinations"><?= t('hero.explore') ?> <?= icon('diagonal') ?></a></div></div>
         </div>
         <div class="discovery-heading wrap"><p class="eyebrow"><?= t('discovery.eyebrow') ?></p><h2><?= t('discovery.title_html') ?></h2></div>
         <div class="destinations wrap" id="destinations" aria-label="Galana Farm">
