@@ -38,4 +38,10 @@ final class SiteLanguage {
     public static function url(string $language, string $path = '/', string $query = ''): string {
         return ($language === 'en' ? '' : '/'.$language).$path.($query === '' ? '' : '?'.ltrim($query, '?'));
     }
+
+    // A language by its English name, for staff: admin and staff messages are English, and not every language's
+    // own name reads to staff. An unknown code shows as itself in capitals.
+    public static function englishName(string $code): string {
+        return ['en' => 'English', 'sw' => 'Swahili', 'fr' => 'French', 'es' => 'Spanish', 'de' => 'German', 'it' => 'Italian', 'ar' => 'Arabic', 'hi' => 'Hindi', 'zh' => 'Chinese'][$code] ?? strtoupper($code);
+    }
 }
