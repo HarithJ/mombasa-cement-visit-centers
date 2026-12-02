@@ -201,9 +201,9 @@ return [
     'privacy.footer' => 'Nyumba Group · نبني زيارات أفضل معًا.',
 
     // Visitor emails and SMS (written when a booking is made or decided). Arabic SMS are sent as Unicode, so each
-    // part holds 70 characters rather than 160.
+    // part holds 70 characters rather than 160. message.time says "Kenya time" (shorter than "East Africa Time").
     'message.greeting' => 'مرحبًا {name}،',
-    'message.time' => '{time} بتوقيت شرق أفريقيا',
+    'message.time' => '{time} بتوقيت كينيا',
     'message.visit' => '{place} في {date} الساعة {time}',
     'message.detail.reference' => 'رقم الحجز',
     'message.detail.destination' => 'الوجهة',
@@ -251,16 +251,20 @@ return [
     'email.rejected.intro' => 'نأسف، لا يمكننا تأكيد زيارتك إلى {visit}.',
     'email.rejected.intro_changed' => 'نأسف، لم يعد بإمكاننا استقبال زيارتك إلى {visit} التي سبق أن أكّدناها.',
     'email.rejected.contact' => 'يرجى التواصل مع {name} للحديث عن الأمر أو لاختيار تاريخ آخر:',
-    'sms.received.day' => 'مرحبًا {name}، شكرًا لطلبك زيارة {destination} في {date} الساعة {time}. لم تُؤكَّد الزيارة بعد؛ سنبلغك قريبًا. رقم الحجز {reference}.',
-    'sms.received.day_transport' => 'مرحبًا {name}، شكرًا لطلبك زيارة {destination} في {date} الساعة {time} مع وسيلة نقل. لم تُؤكَّد الزيارة بعد؛ سنبلغك قريبًا. رقم الحجز {reference}.',
-    'sms.received.overnight' => 'مرحبًا {name}، شكرًا لطلبك زيارة {destination} في {date} الساعة {time} والمبيت. لم تُؤكَّد الزيارة بعد؛ سنبلغك قريبًا. رقم الحجز {reference}.',
-    'sms.received.overnight_transport' => 'مرحبًا {name}، شكرًا لطلبك زيارة {destination} في {date} الساعة {time} مع وسيلة نقل ومبيت. لم تُؤكَّد الزيارة بعد؛ سنبلغك قريبًا. رقم الحجز {reference}.',
-    'sms.confirmed.day' => 'مرحبًا {name}، تم تأكيد زيارتك إلى {destination} في {date} الساعة {time}. نتطلع إلى استقبالك! رقم الحجز {reference}.',
-    'sms.confirmed.day_transport' => 'مرحبًا {name}، تم تأكيد زيارتك إلى {destination} في {date} الساعة {time} مع وسيلة النقل. نتطلع إلى استقبالك! رقم الحجز {reference}.',
-    'sms.confirmed.overnight' => 'مرحبًا {name}، تم تأكيد زيارتك إلى {destination} في {date} الساعة {time} مع المبيت. نتطلع إلى استقبالك! رقم الحجز {reference}.',
-    'sms.confirmed.overnight_transport' => 'مرحبًا {name}، تم تأكيد زيارتك إلى {destination} في {date} الساعة {time} مع وسيلة النقل والمبيت. نتطلع إلى استقبالك! رقم الحجز {reference}.',
-    'sms.rejected' => 'مرحبًا {name}، نأسف، لا يمكننا تأكيد زيارتك إلى {destination} في {date}. يرجى التواصل مع {decider} على {decider_phone} أو {decider_email}. رقم الحجز {reference}.',
-    'sms.rejected_changed' => 'مرحبًا {name}، نأسف، لم يعد بإمكاننا استقبال زيارتك إلى {destination} في {date}. يرجى التواصل مع {decider} على {decider_phone} أو {decider_email}. رقم الحجز {reference}.',
+    // SMS: Unicode, 67 characters a part once a message is split, and the reference alone is 27, so these are
+    // telegraphic: no greeting word, no short-vowel marks (each mark is a character), the decider's phone isolated
+    // left to right. Parts with an 11-letter name (tests/visitor-messages.test.php): received and confirmed 2,
+    // declines 3.
+    'sms.received.day' => '{name}، طلبك لزيارة {destination} في {date} {time} لم يؤكد بعد. المرجع {reference}',
+    'sms.received.day_transport' => '{name}، طلبك لزيارة {destination} في {date} {time} مع نقل لم يؤكد بعد. المرجع {reference}',
+    'sms.received.overnight' => '{name}، طلبك لزيارة {destination} في {date} {time} مع مبيت لم يؤكد بعد. المرجع {reference}',
+    'sms.received.overnight_transport' => '{name}، طلبك لزيارة {destination} في {date} {time} مع نقل ومبيت لم يؤكد بعد. المرجع {reference}',
+    'sms.confirmed.day' => '{name}، زيارتك إلى {destination} في {date} {time} مؤكدة. بانتظارك! المرجع {reference}',
+    'sms.confirmed.day_transport' => '{name}، زيارتك إلى {destination} في {date} {time} مؤكدة مع النقل. بانتظارك! المرجع {reference}',
+    'sms.confirmed.overnight' => '{name}، زيارتك إلى {destination} في {date} {time} مؤكدة مع المبيت. بانتظارك! المرجع {reference}',
+    'sms.confirmed.overnight_transport' => '{name}، زيارتك إلى {destination} في {date} {time} مؤكدة مع نقل ومبيت. بانتظارك! المرجع {reference}',
+    'sms.rejected' => "{name}، نأسف، لا يمكننا تأكيد زيارتك إلى {destination} في {date}. تواصل مع {decider} على \u{2066}{decider_phone}\u{2069} أو {decider_email}. المرجع {reference}",
+    'sms.rejected_changed' => "{name}، نأسف، لم يعد بإمكاننا استقبال زيارتك إلى {destination} في {date}. تواصل مع {decider} على \u{2066}{decider_phone}\u{2069} أو {decider_email}. المرجع {reference}",
 
     // Post-visit feedback (invitation email and form). Number ranges are isolated left to right (U+2066 ... U+2069).
     'feedback.overnight_date' => '{date} · مع المبيت',

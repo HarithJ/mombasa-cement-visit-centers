@@ -124,6 +124,21 @@ try {
   const list = await page.locator('.privacy ul').first().evaluate(ul => getComputedStyle(ul).paddingRight);
   assert.equal(list, '20px', 'list bullets hang on the right');
   console.log('PASS the language menu and the privacy notice read right to left');
+
+  // Hindi and Chinese pages read left to right, in their own words, and fit a 320px phone: the hero pillars, the
+  // open booking dialog and the privacy notice never scroll sideways.
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const [language, pillar] of [['hi', 'मिट्टी की सेहत'], ['zh', '土壤健康']]) {
+    await page.goto(`${base}/${language}/`);
+    assert.equal(await page.locator('html').getAttribute('dir'), 'ltr');
+    assert.equal(await page.locator('.explorer-pillars li').first().textContent(), pillar);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, `/${language}/ does not scroll sideways`);
+    await page.goto(`${base}/${language}/?book=galana`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, `/${language}/ dialog does not scroll sideways`);
+    await page.goto(`${base}/${language}/privacy`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, `/${language}/privacy does not scroll sideways`);
+  }
+  console.log('PASS /hi/ and /zh/ read left to right and fit a 320px phone');
 } finally {
   await browser?.close();
   server.kill();

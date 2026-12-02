@@ -15,12 +15,12 @@ try {
   browser = await chromium.launch({ executablePath: process.env.UI_BROWSER_PATH });
   const menuLinks = page => page.locator('.language-menu a').evaluateAll(links => links.map(link => [link.lang, link.textContent.trim(), link.getAttribute('href'), link.getAttribute('aria-current')]));
 
-  // Only languages with a catalogue are offered (today English, Kiswahili, French, Spanish, German, Italian and Arabic), in the film's order, each in its own words.
+  // Only languages with a catalogue are offered (today all nine), in the film's order, each in its own words.
   const page = await browser.newPage();
   await page.goto(base + '/?from=whatsapp');
-  assert.deepEqual(await menuLinks(page), [['en', 'English', '/?from=whatsapp', 'page'], ['sw', 'Kiswahili', '/sw/?from=whatsapp', null], ['fr', 'Français', '/fr/?from=whatsapp', null], ['es', 'Español', '/es/?from=whatsapp', null], ['de', 'Deutsch', '/de/?from=whatsapp', null], ['it', 'Italiano', '/it/?from=whatsapp', null], ['ar', 'العربية', '/ar/?from=whatsapp', null]]);
+  assert.deepEqual(await menuLinks(page), [['en', 'English', '/?from=whatsapp', 'page'], ['sw', 'Kiswahili', '/sw/?from=whatsapp', null], ['fr', 'Français', '/fr/?from=whatsapp', null], ['es', 'Español', '/es/?from=whatsapp', null], ['de', 'Deutsch', '/de/?from=whatsapp', null], ['it', 'Italiano', '/it/?from=whatsapp', null], ['ar', 'العربية', '/ar/?from=whatsapp', null], ['hi', 'हिन्दी', '/hi/?from=whatsapp', null], ['zh', '中文', '/zh/?from=whatsapp', null]]);
   await page.goto(base + '/fr/?book=galana');
-  assert.deepEqual(await menuLinks(page), [['en', 'English', '/?book=galana', null], ['sw', 'Kiswahili', '/sw/?book=galana', null], ['fr', 'Français', '/fr/?book=galana', 'page'], ['es', 'Español', '/es/?book=galana', null], ['de', 'Deutsch', '/de/?book=galana', null], ['it', 'Italiano', '/it/?book=galana', null], ['ar', 'العربية', '/ar/?book=galana', null]]);
+  assert.deepEqual(await menuLinks(page), [['en', 'English', '/?book=galana', null], ['sw', 'Kiswahili', '/sw/?book=galana', null], ['fr', 'Français', '/fr/?book=galana', 'page'], ['es', 'Español', '/es/?book=galana', null], ['de', 'Deutsch', '/de/?book=galana', null], ['it', 'Italiano', '/it/?book=galana', null], ['ar', 'العربية', '/ar/?book=galana', null], ['hi', 'हिन्दी', '/hi/?book=galana', null], ['zh', '中文', '/zh/?book=galana', null]]);
   console.log('PASS the menu links every offered language to this page and query string, marking the current one');
 
   // Assistive technology hears a labelled navigation, a control named after the current language and which link is current.
