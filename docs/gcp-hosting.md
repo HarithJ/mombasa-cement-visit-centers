@@ -35,6 +35,35 @@ Only TCP 80/443 are publicly allowed. The VM has no service account. Secure Boot
 
 ## Domain and deployment
 
+### 2026-12-03 visitor analytics release and analytics server
+
+Deployed `galana-only` commit `4b41b56` as
+`/srv/visit-nyumba/releases/galana-only-4b41b56`, replacing
+`galana-only-2129ebf`. Pre-deploy backup:
+`/var/backups/visit-nyumba/pre-deploy-4b41b56-20261203T110311Z.sqlite`
+(integrity ok). Migrations ran; PHP-FPM was reloaded. The pool file
+`/etc/php/8.3/fpm/pool.d/zz-visit-nyumba-analytics.conf` sets
+`UMAMI_WEBSITE_ID` (delete it, or empty it, and reload PHP-FPM to stop tracking).
+
+Analytics run on a separate VM, `visit-nyumba-analytics` (e2-medium,
+`africa-south1-a`, 10.20.0.3, no external IP, deletion protection, disk on the
+`visit-nyumba-daily` snapshot policy). It runs Umami v3.5.1, built from source
+in `/opt/umami/app` as the `umami` user (systemd unit `umami`, port 3000,
+memory capped at 1.5 GB), and PostgreSQL 16 bound to localhost. Secrets are in
+the root-only `/etc/umami/env`. `/usr/local/sbin/umami-backup` dumps the
+database nightly at 03:30 to `/var/backups/umami` (kept 14 days). Outbound
+traffic leaves through Cloud NAT `visit-nyumba-nat` on router
+`visit-nyumba-router`. Firewall: `visit-nyumba-analytics-from-web` lets the web
+VM reach port 3000; `visit-nyumba-analytics-iap-ssh` allows IAP on 22 and 3000.
+
+On the web VM, nginx serves `jayram.org/insights/script.js` and
+`/insights/api/send` from Umami (everything else under `/insights/` is 404),
+passing the visitor IP as `X-Real-IP` (`CLIENT_IP_HEADER=x-real-ip`). The
+dashboard is `https://stats.jayram.org` (`/etc/nginx/sites-available/stats.jayram.org`,
+Let's Encrypt certificate). A browser that signs in to the admin gets the
+`visit_staff` cookie and is no longer tracked. Umami drops headless-browser
+visits as bots, so automated checks must use a normal user agent.
+
 ### 2026-12-02 site languages release
 
 Deployed `galana-only` commit `2129ebf` (the `site-languages` work, merged) as
