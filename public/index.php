@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/../src/SiteLanguage.php';
 require_once __DIR__.'/../src/escape.php';
+require_once __DIR__.'/../src/Analytics.php';
 // The address decides the site language: /fr/... is French, unprefixed is English (src/SiteLanguage.php).
 // $sitePath is the address without its language prefix; the pages below route on it.
 $siteRoute = SiteLanguage::route($_SERVER['REQUEST_URI']);
@@ -126,6 +127,8 @@ $formLocation = isset($destinations[$confirmation['destination'] ?? $input['loca
     <link rel="stylesheet" href="<?= asset('style.css') ?>">
     <link rel="stylesheet" href="<?= asset('travel.css') ?>">
     <link rel="stylesheet" href="<?= asset('language-menu.css') ?>">
+<?php // Before the film's script, so its events are recorded (src/Analytics.php). ?>
+    <?= Analytics::script(asset('analytics.js')) ?>
 <?php if ($brandIntro): ?>
     <link rel="stylesheet" href="<?= asset('brand-intro.css') ?>">
     <script src="<?= asset('brand-intro.js') ?>"></script>

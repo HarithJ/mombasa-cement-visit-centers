@@ -9,6 +9,8 @@ document.addEventListener('click', event => {
   if (choice) {
     // The destination page skips the film (the one-time flag brand-intro.js reads, holding the address it is for).
     const address = new URL(choice.href);
+    // Analytics (public/assets/analytics.js; absent when tracking is off).
+    window.visitTrack?.('language-switched', {from: document.documentElement.lang, to: choice.dataset.siteLanguage});
     try {
       localStorage.setItem('brand-film-language', choice.dataset.siteLanguage);
       sessionStorage.setItem('brand-film-skip', address.pathname + address.search);

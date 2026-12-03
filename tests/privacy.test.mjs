@@ -32,7 +32,7 @@ try {
   await page.goto(base + '/privacy');
   assert.equal(await page.title(), 'Privacy notice — Visit Galana');
   assert.equal(await page.locator('h1').innerText(), 'How we use your information.');
-  assert.equal(await page.locator('.visit-context').innerText(), 'Last updated 4 November 2026');
+  assert.equal(await page.locator('.visit-context').innerText(), 'Last updated 3 December 2026');
   assert.match(await page.locator('main').innerText(), /Booking details: your full name, phone number/);
   assert.equal(await page.locator('main a[href="https://www.odpc.go.ke/"]').innerText(), 'Office of the Data Protection Commissioner');
   assert.equal(await page.locator('.privacy-back a').getAttribute('href'), '/');
@@ -44,7 +44,7 @@ try {
   assert.deepEqual(failed, [], 'the stylesheet and logo load under /fr/');
   assert.equal(await page.title(), 'Politique de confidentialité — Visit Galana');
   assert.equal(await page.locator('h1').innerText(), 'Comment nous utilisons vos informations.');
-  assert.equal(await page.locator('.visit-context').innerText(), 'Dernière mise à jour : 4 novembre 2026');
+  assert.equal(await page.locator('.visit-context').innerText(), 'Dernière mise à jour : 3 décembre 2026');
   assert.match(await page.locator('main').innerText(), /Galana Farm/);
   assert.doesNotMatch(await page.locator('body').innerText(), /How we|Who we are|Your rights|Back to Visit Galana/);
   assert.equal(await page.locator('main a[href="https://www.odpc.go.ke/"]').count(), 1);

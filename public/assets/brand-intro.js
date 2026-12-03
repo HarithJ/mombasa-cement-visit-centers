@@ -35,9 +35,13 @@
     const {text} = JSON.parse(document.querySelector('#site-text').textContent);
     const behind = [...document.body.children].filter(element => element !== intro);
     let finished = false, started = false, chosenLanguage = null;
-    const finish = fade => {
+    // Analytics (public/assets/analytics.js; absent when tracking is off). Details never include anything typed.
+    const track = (name, data = {}) => window.visitTrack?.(name, {language: chosenLanguage?.dataset.language, seconds: Math.round(video.currentTime || 0), ...data});
+    // reason: why the film closed early ('load-failed' or 'stalled'); none when it played to the end.
+    const finish = (fade, reason) => {
       if (finished) return;
       finished = true;
+      track(reason ? 'film-left' : 'film-finished', reason ? {reason} : {});
       clearInterval(watchdog);
       // A language other than the page's moves the visitor to this page in that language (when the site has it),
       // whether the film ended or closed early. Switching at the click would reload and lose the sound.
@@ -75,6 +79,7 @@
     const suggested = root.lang !== 'en' || !firstPage ? page
       : byCode(stored) || navigator.languages.map(tag => byCode(tag.toLowerCase().split('-')[0])).find(Boolean) || page;
     suggested.classList.add('is-suggested');
+    track('film-shown', {suggested: suggested.dataset.language});
     const showChoices = () => {
       started = false;
       intro.classList.remove('is-playing');
@@ -92,14 +97,16 @@
     video.src = suggested.dataset.src;
     // A load that fails is retried with a fresh URL (skipping any broken cached copy), resuming where it stopped.
     let chosen = null, retries = 0, preloadFailed = false;
-    const retry = () => {
+    const retry = reason => {
       retries += 1;
+      track('film-retry', {reason});
       const at = video.currentTime;
       video.src = `${chosen}?retry=${retries}`;
       if (at) video.addEventListener('loadedmetadata', () => { video.currentTime = at; }, {once: true});
       start();
     };
     choices.forEach(choice => choice.addEventListener('click', () => {
+      track('film-language-chosen', {language: choice.dataset.language, suggested: choice.classList.contains('is-suggested')});
       choices.forEach(other => other.classList.toggle('is-suggested', other === choice));
       try { localStorage.setItem(remembered, choice.dataset.language); } catch {}
       chosen = choice.dataset.src;
@@ -116,29 +123,36 @@
       start();
     }));
     video.addEventListener('ended', () => finish(true));
+    // Leaving the page (closing the tab, going back) before the film ends.
+    addEventListener('pagehide', () => { if (!finished) track('film-left', {reason: started ? 'closed' : 'closed-before-choosing'}); });
     video.addEventListener('error', () => {
       if (finished) return;
       console.warn('[brand film] could not load', video.currentSrc, video.error?.code, video.error?.message);
       // Before the visitor chooses, keep the choices up: their click starts a fresh download.
       if (!started) { preloadFailed = true; return; }
       // Never trap a visitor behind a film that cannot load.
-      if (retries < 2) retry(); else finish(false);
+      if (retries < 2) retry('load-failed'); else finish(false, 'load-failed');
     });
+    const milestones = [25, 50, 75];
     video.addEventListener('timeupdate', () => {
-      if (video.duration) bar.style.width = `${Math.min(100, video.currentTime / video.duration * 100)}%`;
+      if (!video.duration) return;
+      const percent = Math.min(100, video.currentTime / video.duration * 100);
+      bar.style.width = `${percent}%`;
+      // How far visitors watch: each quarter once.
+      while (milestones.length && percent >= milestones[0]) track('film-progress', {percent: milestones.shift()});
     });
     // The film cannot be paused: resume whenever the browser pauses it (for example after switching tabs).
     video.addEventListener('pause', () => { if (!finished && started && !video.ended && document.visibilityState === 'visible') start(); });
     document.addEventListener('visibilitychange', () => { if (!finished && started && document.visibilityState === 'visible' && video.paused) start(); });
-    sound.addEventListener('click', () => { video.muted = !video.muted; showSound(); });
+    sound.addEventListener('click', () => { video.muted = !video.muted; showSound(); track(video.muted ? 'film-muted' : 'film-unmuted'); });
     // If playback makes no progress for 10 seconds, retry the download; after 20 seconds, let the visitor in.
     let last = -1, stalled = 0;
     const watchdog = setInterval(() => {
       if (!started || document.visibilityState !== 'visible') { stalled = 0; return; }
       stalled = video.currentTime === last ? stalled + 1 : 0;
       last = video.currentTime;
-      if (stalled === 10 && retries < 2) { console.warn('[brand film] stalled, retrying', video.currentSrc); retry(); }
-      if (stalled >= 20) finish(false);
+      if (stalled === 10 && retries < 2) { console.warn('[brand film] stalled, retrying', video.currentSrc); retry('stalled'); }
+      if (stalled >= 20) finish(false, 'stalled');
     }, 1000);
     suggested.focus({preventScroll: true});
   });

@@ -71,7 +71,10 @@ function showForm() {
   document.querySelector('#confirmation-view').hidden = true;
   dialog.setAttribute('aria-labelledby', 'booking-title');
 }
+// Analytics (public/assets/analytics.js; absent when tracking is off). Never sends what the visitor typed.
+const track = (name, data) => window.visitTrack?.(name, data);
 function openBooking(id, button) {
+  track('booking-open', { destination: id, via: 'button' });
   opener = button; attempt++; form.reset();  clearErrors(); setBusy(false); showForm();
   form.elements.transportRequested.checked = false;
   locationField.value = id;
@@ -117,6 +120,7 @@ function showConfirmation(data) {
 }
 form.addEventListener('submit', event => {
   if (busy || !validate()) { event.preventDefault(); return; }
+  track('booking-submit', { destination: locationField.value, attendees: Number(form.elements.attendees.value) || 0 });
   busy = true; submit.disabled = true;
   document.querySelector('#submit-label').textContent = t('booking.saving');
 });
@@ -128,10 +132,19 @@ if (serverState.openForm || serverState.confirmation) {
   syncDestination();
   for (const [key, value] of Object.entries(serverState.input)) if (form.elements[key] && key !== 'overnight' && key !== 'transportRequested') form.elements[key].value = value;
   dialog.showModal(); document.body.style.overflow = 'hidden';
+  if (!serverState.confirmation && !Object.keys(serverState.errors).length) track('booking-open', { destination: locationField.value, via: 'link' });
   if (serverState.confirmation) {
     const booking = serverState.confirmation;
+    // Link this browser's visits to the booking, once per booking (a reload shows the confirmation again).
+    let counted = false;
+    try { counted = sessionStorage.getItem('visit-analytics-booking') === booking.reference; sessionStorage.setItem('visit-analytics-booking', booking.reference); } catch {}
+    if (!counted) {
+      window.visitIdentify?.({ booking_reference: booking.reference });
+      track('booking-confirmed', { booking_reference: booking.reference, destination: booking.destination });
+    }
     showConfirmation({ fullName: booking.full_name, organization: booking.organization || '', email: booking.email, location: booking.destination, visitDate: booking.visit_date, timeSlot: booking.booked_time, attendees: String(booking.attendees), transportRequested: booking.transport_requested ? 'on' : '', phone: booking.phone, overnight: booking.overnight ? 'on' : '' });
   } else if (Object.keys(serverState.errors).length) {
+    track('booking-errors', { fields: Object.keys(serverState.errors).join(',') });
     // A form the server sent back with errors; a ?book= link opens a fresh form with nothing to report.
     const summary = document.querySelector('#error-summary'); summary.hidden = false;
     summary.textContent = Object.values(serverState.errors).join(' ');
@@ -357,3 +370,6 @@ dialog.addEventListener('close', () => { inlineMap.open = false; });
 const siteHeader = document.querySelector('.header');
 const hero = document.querySelector('.explorer-hero');
 if (siteHeader && hero && 'IntersectionObserver' in window) new IntersectionObserver(([entry]) => siteHeader.classList.toggle('is-scrolled', !entry.isIntersecting), { rootMargin: '-90px 0px 0px 0px' }).observe(hero);
+
+// Analytics: which Explore button visitors use.
+document.querySelectorAll('.explorer-button, .final-cta .button').forEach(link => link.addEventListener('click', () => track('explore-click', { place: link.closest('.final-cta') ? 'closing' : 'hero' })));

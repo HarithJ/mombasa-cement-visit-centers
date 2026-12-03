@@ -9,6 +9,7 @@ require_once __DIR__.'/BookingDecisions.php';
 require_once __DIR__.'/Schedule.php';
 require_once __DIR__.'/HttpsRequest.php';
 require_once __DIR__.'/EmailDispatch.php';
+require_once __DIR__.'/Analytics.php';
 header('Cache-Control: no-store, private');
 header('X-Robots-Tag: noindex, nofollow');
 header('Referrer-Policy: no-referrer');
@@ -56,6 +57,8 @@ try {
     $currentUser = AdminAuth::user($now, UserStore::open($dbPath));
 } catch (Throwable $exception) { http_response_code(503); echo 'Administration temporarily unavailable.'; return; }
 $authenticated = $currentUser !== null;
+// A signed-in browser is staff from now on: the visitor pages stop counting it (src/Analytics.php).
+if ($authenticated) Analytics::staffSeen($secure);
 $signInPath = in_array($path, ['/admin/login', '/admin/login/link', '/admin/forgot', '/admin/reset'], true);
 if (!$signInPath && !$authenticated) adminRedirect('/admin/login');
 $postedEmail = is_string($_POST['email'] ?? null) ? trim(substr($_POST['email'], 0, 254)) : '';

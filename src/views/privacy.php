@@ -3,7 +3,7 @@ $assets = $assets ?? '/assets/';
 // The wording is the site language's privacy.* catalogue text (a legal text: translations await native review).
 $t = fn(string $key, array $values = []) => $siteText->html($key, $values);
 // Update this date whenever the notice changes; it is written the site language's way.
-$updated = $siteText->date('2026-11-04');
+$updated = $siteText->date('2026-12-03');
 $home = SiteLanguage::url($siteLanguage);
 // Every language version of the notice, English as the default; absolute when the site URL is configured.
 try { $siteUrl = SiteUrl::canonical(); } catch (RuntimeException) { $siteUrl = ''; }
@@ -16,7 +16,7 @@ $address = fn(string $language) => $siteUrl.SiteLanguage::url($language, '/priva
 <link rel="alternate" hreflang="<?= e($code) ?>" href="<?= e($address($code)) ?>">
 <?php endforeach; ?>
 <link rel="alternate" hreflang="x-default" href="<?= e($address('en')) ?>">
-<link rel="icon" href="<?= e($assets) ?>nyumba-group.svg" type="image/svg+xml"><link rel="stylesheet" href="<?= e($assets) ?>feedback.css"><link rel="stylesheet" href="<?= e($assets) ?>language-menu.css"><script defer src="<?= e($assets) ?>language-menu.js"></script></head>
+<link rel="icon" href="<?= e($assets) ?>nyumba-group.svg" type="image/svg+xml"><link rel="stylesheet" href="<?= e($assets) ?>feedback.css"><link rel="stylesheet" href="<?= e($assets) ?>language-menu.css"><script defer src="<?= e($assets) ?>language-menu.js"></script><?= Analytics::script($assets.'analytics.js') ?></head>
 <body data-version="<?= e($uiVersion) ?>">
 <header class="feedback-header"><a href="<?= e($home) ?>"><img src="<?= e($assets) ?>nyumba-group.svg" alt="<?= $t('privacy.logo_alt') ?>" width="60" height="82"></a><span>VISIT GALANA<br><strong><?= $t('privacy.header') ?></strong></span><?php require __DIR__.'/language-menu.php'; ?></header>
 <main class="privacy">
@@ -34,6 +34,7 @@ $address = fn(string $language) => $siteUrl.SiteLanguage::url($language, '/priva
 <li><?= $t('privacy.collect.visit_html') ?></li>
 <li><?= $t('privacy.collect.feedback_html') ?></li>
 <li><?= $t('privacy.collect.technical_html') ?></li>
+<li><?= $t('privacy.collect.analytics_html') ?></li>
 </ul>
 <p><?= $t('privacy.collect.limits') ?></p>
 
@@ -43,6 +44,7 @@ $address = fn(string $language) => $siteUrl.SiteLanguage::url($language, '/priva
 <li><?= $t('privacy.use.team') ?></li>
 <li><?= $t('privacy.use.feedback') ?></li>
 <li><?= $t('privacy.use.security') ?></li>
+<li><?= $t('privacy.use.analytics') ?></li>
 </ul>
 <p><?= $t('privacy.use.basis') ?></p>
 
@@ -57,6 +59,9 @@ $address = fn(string $language) => $siteUrl.SiteLanguage::url($language, '/priva
 
 <h2><?= $t('privacy.cookies.heading') ?></h2>
 <p><?= $t('privacy.cookies.text') ?></p>
+
+<h2 id="analytics"><?= $t('privacy.analytics.heading') ?></h2>
+<p><?= $t('privacy.analytics.text') ?></p>
 
 <h2><?= $t('privacy.protect.heading') ?></h2>
 <p><?= $t('privacy.protect.text') ?></p>

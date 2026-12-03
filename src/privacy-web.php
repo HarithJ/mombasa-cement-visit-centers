@@ -4,6 +4,7 @@ require_once __DIR__.'/escape.php';
 require_once __DIR__.'/Translator.php';
 require_once __DIR__.'/SiteLanguage.php';
 require_once __DIR__.'/SiteUrl.php';
+require_once __DIR__.'/Analytics.php';
 header('Cache-Control: public, max-age=3600');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
