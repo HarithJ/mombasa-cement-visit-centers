@@ -35,6 +35,27 @@ Only TCP 80/443 are publicly allowed. The VM has no service account. Secure Boot
 
 ## Domain and deployment
 
+### 2026-12-10 second domain: visitgalana.com
+
+`visitgalana.com` (GoDaddy DNS, nameservers `ns27`/`ns28.domaincontrol.com`)
+now serves the same app as `jayram.org`. DNS: `@` and `stats` A records point to
+`34.35.66.16`; `www` is a CNAME to `@`. GoDaddy's default parking A records
+(`15.197.148.33`, `3.33.130.190`) had to be deleted; GoDaddy's anycast
+nameservers near Let's Encrypt kept serving the old zone for roughly three
+hours afterwards, so certificate issuance waited on that.
+
+Nginx: `/etc/nginx/sites-available/visitgalana.com` (copy in
+`ops/gcp/visitgalana.com.conf`). The app block is a copy of the `jayram.org`
+443 block with its own certificate, so **a change to `jayram.org`'s server block
+must be made in both files**. `www.visitgalana.com` redirects to the apex;
+`stats.visitgalana.com` proxies the Umami dashboard like `stats.jayram.org`.
+Let's Encrypt certificates `visitgalana.com` (apex + www) and
+`stats.visitgalana.com` renew with the existing Certbot timer.
+
+`BOOKING_SITE_URL` is still `https://jayram.org`, so canonical/hreflang tags
+and email links point to `jayram.org` whichever domain a visitor uses. Both
+domains report to the same Umami website.
+
 ### 2026-12-03 visitor analytics release and analytics server
 
 Deployed `galana-only` commit `4b41b56` as
