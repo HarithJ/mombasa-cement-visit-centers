@@ -11,7 +11,7 @@ $visitContacts = require __DIR__.'/../config/contacts.php';
             <?php foreach ($team['people'] as $person): ?>
             <li>
                 <?php if ($person['name'] !== ''): ?><strong><?= e($person['name']) ?></strong><?php endif; ?>
-                <a href="tel:<?= e($person['tel']) ?>"><?= e($person['phone']) ?></a>
+                <?php if ($person['phone_public']): ?><a href="tel:<?= e($person['tel']) ?>"><?= e($person['phone']) ?></a><?php endif; ?>
                 <a href="mailto:<?= e($person['email']) ?>"><?= e($person['email']) ?></a>
             </li>
             <?php endforeach; ?>

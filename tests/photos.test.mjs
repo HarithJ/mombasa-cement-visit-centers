@@ -21,20 +21,26 @@ try {
   const page=await browser.newPage({reducedMotion:'reduce',viewport:{width:390,height:844}});page.setDefaultTimeout(6000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.url().includes('/assets/photos/')&&r.status()>=400)errors.push(r.url());});
   await page.goto('http://127.0.0.1:8099'+route);
-  for(const destination of ['galana']) {
-   await page.locator(`[data-destination="${destination}"] .photo-toggle`).click();
-   const photos=manifest.filter(r=>r.destination===destination).sort((a,b)=>a.asset.localeCompare(b.asset));
-   const thumbs=page.locator('#gallery-thumbnails button');assert.equal(await thumbs.count(),photos.length);
-   for(let index=0;index<photos.length;index++) {
-    await thumbs.nth(index).click();
-    await page.waitForFunction(name=>document.querySelector('#gallery-image').getAttribute('src')?.endsWith('/'+name),photos[index].asset);
-    await page.locator('#gallery-image').evaluate(i=>i.decode());
-   }
-   await page.locator('#gallery-next').click();
-   await page.waitForFunction(()=>document.querySelector('#gallery-count').textContent.includes('01 /'));
-   await page.locator('#gallery-close').click();
+  // The ring shows every photograph the farm has, each once, and each opens full size in the viewer.
+  const photos=manifest.map(r=>r.asset.replace(/\.webp$/,'')).sort();
+  const cards=page.locator('[data-ring-card]');
+  const name=src=>src.split('/').pop().replace(/(-\d+)?\.webp$/,m=>/^-(360|720|1024)\.webp$/.test(m)?'':m.replace('.webp',''));
+  const full=await cards.evaluateAll(cs=>cs.map(c=>c.dataset.full));
+  assert.deepEqual(full.map(name).sort(),photos);
+  for(const image of await page.locator('img[src*="/assets/"]').all()) assert.ok(await image.evaluate(async i=>{i.loading='eager';await i.decode();return i.naturalWidth>0;}));
+  await cards.first().focus();await page.keyboard.press('Enter');
+  const viewer=page.locator('[data-ring-viewer]'),large=page.locator('[data-ring-viewer-img]');
+  assert.equal(await viewer.evaluate(d=>d.open),true);
+  for(let index=0;index<=full.length;index++) {
+   assert.equal(await large.getAttribute('src'),full[index%full.length]);
+   await large.evaluate(i=>i.decode());
+   assert.ok((await large.getAttribute('alt')).endsWith('Galana Farm')&&(await page.locator('[data-ring-viewer-cap]').innerText()).length>0);
+   assert.equal(await page.locator('[data-ring-viewer-count]').innerText(),`${index%full.length+1} / ${full.length}`);
+   if(index<full.length) await page.keyboard.press('ArrowRight');
   }
+  await page.keyboard.press('ArrowLeft');assert.equal(await large.getAttribute('src'),full.at(-1),'the viewer wraps both ways');
+  await page.keyboard.press('Escape');await viewer.waitFor({state:'hidden'});
   assert.deepEqual(errors,[]);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  console.log(`PASS ${route}: every Galana Farm gallery image, thumbnail count, wraparound and mobile layout`);await page.close();
+  console.log(`PASS ${route}: every Galana Farm photo is on the ring and in the viewer, which wraps around; mobile layout`);await page.close();
  }
 } finally {await browser?.close();server.kill();}

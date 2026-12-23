@@ -54,14 +54,14 @@ try {
   await page.waitForLoadState('networkidle');
   assert.deepEqual(failed, [], 'every stylesheet, script and photograph loads under /fr/');
   assert.equal(await page.locator('#hero-title').evaluate(el => getComputedStyle(el).fontFamily.startsWith('Manrope')), true, 'the site stylesheet applies');
-  assert.equal(await page.locator('.destination-photo .photo-primary').evaluate(img => img.complete && img.naturalWidth > 0), true);
-  assert.equal(await page.locator('a.book-button').getAttribute('href'), '/fr/?book=galana');
+  assert.equal(await page.locator('.khero img[fetchpriority]').evaluate(img => img.complete && img.naturalWidth > 0), true);
+  assert.equal(await page.locator('[data-book="galana"]').getAttribute('href'), '#book');
   assert.equal(await page.locator('.footer-links a[href$="privacy"]').getAttribute('href'), '/fr/privacy');
-  assert.equal(await page.locator('#booking-form').getAttribute('action'), '/fr/');
-  assert.equal(await page.locator('.close-button').getAttribute('href'), '/fr/');
+  assert.equal(await page.locator('#booking-form').getAttribute('action'), '/fr/#book');
+  assert.equal(await page.locator('.confirmation-close').getAttribute('href'), '/fr/#book');
   assert.equal(await page.locator('.privacy-note a').getAttribute('href'), '/fr/privacy');
   await page.locator('[data-book="galana"]').click();
-  assert.equal(await page.locator('#booking-title').innerText(), 'Fixons une date.');
+  assert.equal(await page.locator('#booking-title').innerText(), 'Réservez votre journée à Galana.');
   await page.getByRole('button', { name: 'Réserver ma visite', exact: true }).click();
   assert.equal(await page.locator('#full-name-error').innerText(), 'Veuillez saisir votre nom complet.');
   await page.locator('#full-name').fill('Camille Martin');
@@ -75,27 +75,27 @@ try {
   assert.equal(await page.locator('#confirmation-title').innerText(), 'Demande reçue.');
   assert.match(await page.locator('#confirmation-details').innerText(), /1 mai 2099/);
   assert.deepEqual(failed, []);
-  console.log('PASS /fr/ shows the homepage and booking dialog in French and books a visit end to end');
+  console.log('PASS /fr/ shows the homepage and booking form in French and books a visit end to end');
 
   await page.goto(base + '/fr/?book=galana');
-  assert.equal(await page.locator('#booking-dialog').evaluate(dialog => dialog.open), true);
+  await page.waitForFunction(() => document.activeElement?.id === 'full-name');
   await page.goto(base + '/');
   await page.waitForLoadState('networkidle');
-  assert.equal(await page.locator('#booking-form').getAttribute('action'), '/');
-  assert.equal(await page.locator('a.book-button').getAttribute('href'), '/?book=galana');
+  assert.equal(await page.locator('#booking-form').getAttribute('action'), '/#book');
   assert.equal(await page.locator('#hero-title').evaluate(el => getComputedStyle(el).fontFamily.startsWith('Manrope')), true);
   assert.deepEqual(failed, []);
   console.log('PASS English keeps its unprefixed links');
 
-  // On a 320px phone the longer languages (German has the longest words) wrap the hero pillars instead of running
-  // off the screen, and the booking dialog has no sideways scroll.
+  // On a 320px phone the longer languages (German has the longest words) wrap the hero tags instead of running
+  // off the screen, and the booking section has no sideways scroll (the
+  // paper ticket's tilt and punched notches hang over its edge on purpose; the words on it are checked).
   const phone = await browser.newPage({ viewport: { width: 320, height: 700 } });
   for (const language of ['sw', 'es', 'de', 'it']) {
     await phone.goto(`${base}/${language}/`);
-    const pillars = await phone.locator('.explorer-pillars li').evaluateAll(items => items.map(li => Math.round(li.getBoundingClientRect().right)));
-    assert.ok(Math.max(...pillars) <= 320 - 16, `${language} hero pillars stay inside the page (${pillars})`);
+    const pillars = await phone.locator('.khero-tags li').evaluateAll(items => items.map(li => Math.round(li.getBoundingClientRect().right)));
+    assert.ok(Math.max(...pillars) <= 320 - 16, `${language} hero tags stay inside the page (${pillars})`);
     await phone.goto(`${base}/${language}/?book=galana`);
-    assert.ok(await phone.locator('#booking-dialog').evaluate(dialog => dialog.open && [dialog, ...dialog.querySelectorAll('*')].every(el => el.scrollWidth <= el.clientWidth + 1 || getComputedStyle(el).overflowX !== 'visible' || !el.clientWidth) && document.documentElement.scrollWidth <= innerWidth), `${language} booking dialog fits a 320px phone`);
+    assert.ok(await phone.locator('.book-inner').evaluate(book => [...book.querySelectorAll('*:not(svg *, .book-intro, .pass, .pass-stub)')].every(el => el.scrollWidth <= el.clientWidth + 1 || getComputedStyle(el).overflowX !== 'visible' || !el.clientWidth) && document.documentElement.scrollWidth <= innerWidth), `${language} booking section fits a 320px phone`);
   }
   await phone.close();
   console.log('PASS Kiswahili, Spanish, German and Italian fit a 320px phone');

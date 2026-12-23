@@ -241,8 +241,8 @@ try {
  await brokenSwitch.close();
  console.log('PASS a film that cannot play still switches to the chosen language');
 
- // The film is for arriving visitors. A page that opens the booking dialog (the confirmation after a booking,
- // a form returned with errors, or a /?book= link) must not start it behind the dialog.
+ // The film is for arriving visitors. A page that opens at the booking form (the confirmation after a booking,
+ // a form returned with errors, or a /?book= link) must not start it.
  const booker=await open({},null);const bookPage=booker.page;
  await bookPage.locator('#brand-intro video').evaluate(v=>v.dispatchEvent(new Event('ended')));
  await bookPage.locator('#brand-intro').waitFor({state:'detached'});
@@ -253,12 +253,12 @@ try {
  await bookPage.locator('#attendees').fill('4');
  await bookPage.getByRole('button',{name:'Book my visit',exact:true}).click();
  await bookPage.locator('#confirmation-view').waitFor({state:'visible'});
- assert.ok(bookPage.url().endsWith('/?confirmation=1'));
+ assert.ok(bookPage.url().endsWith('/?confirmation=1#book'));
  assert.equal(await bookPage.locator('#brand-intro').count(),0,'the film does not play behind the booking confirmation');
  assert.equal(await bookPage.locator('main').evaluate(m=>m.inert),false,'the page behind the confirmation is usable');
  await bookPage.locator('.confirmation-close').click();
- await bookPage.locator('#booking-dialog').waitFor({state:'hidden'});
- console.log('PASS the booking confirmation opens without the film, and its close button works');
+ await bookPage.locator('#form-view').waitFor({state:'visible'});assert.equal(await bookPage.locator('#confirmation-view').isVisible(),false);
+ console.log('PASS the booking confirmation opens without the film, and "Book another visit" brings the form back');
  for(const path of ['?book=galana']){await bookPage.goto(url+path);assert.equal(await bookPage.locator('#brand-intro').count(),0,`no film behind /${path}`);}
  const invalid=await bookPage.request.post(url,{form:{location:'galana'}});
  assert.ok(!(await invalid.text()).includes('id="brand-intro"'),'no film behind a form returned with errors');

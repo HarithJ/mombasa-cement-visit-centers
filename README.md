@@ -1,6 +1,6 @@
 # Visit Galana
 
-PHP-rendered visitor booking website for Galana Farm, the only destination it offers (see [ADR 0001](docs/adr/0001-galana-farm-only.md)). The UI uses a bold outdoor-explorer identity: panoramic photography, oversized typography, deep green and tangerine, a featured Galana Farm story and a trip-planning form. Day bookings use real SQLite persistence. Galana visits can include a one-night overnight request made with a single checkbox. Hosting is not selected.
+PHP-rendered visitor booking website for Galana Farm, the only destination it offers (see [ADR 0001](docs/adr/0001-galana-farm-only.md)). The homepage uses a Kenyan flag theme (`public/assets/kenya.css`, designed by [apoorvchit-wq](https://github.com/apoorvchit-wq/visit-galana-kenya-theme)): a photo ring, an illustrated day, an animated route map, and the booking form on the page beside a paper ticket. `kenya-languages.css` adapts it to every site language and to right-to-left. Day bookings use real SQLite persistence. Galana visits can include a one-night overnight request made with a single checkbox. Hosting is not selected.
 
 ## Run locally
 
@@ -67,7 +67,7 @@ Sahajanand Special School and Kibarani Feeding center are no longer offered, and
 
 ## Booking location maps
 
-An expandable illustrated route sits directly above Book my visit. It uses owner-approved static artwork, with descriptive alternative text and a link to open the full image. The schematic illustrations are not to scale. Google Maps directions remain available through the existing external link; no map iframe or third-party map request is loaded. The illustrations also work without JavaScript. `config/route-illustrations.php` maps Galana Farm to its local asset, and `config/locations.php` retains the owner-supplied directions link.
+Getting there shows a drawn map built from OpenStreetMap data (`src/views/galana-map.php`) with two ways in, by air to Malindi or by road from Mombasa. No third-party map is embedded; Google Maps opens only from its link. The website shows only the phone numbers marked `phone_public` in `config/contacts.php`; emails to visitors still list the whole team's.
 
 ## Booking emails
 

@@ -45,66 +45,50 @@ try {
     const overflow = await page.evaluate(() => [...document.querySelectorAll('body *')].filter(el => { const r = el.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1) && !el.closest('dialog:not([open]), [hidden]') && getComputedStyle(el).position !== 'fixed'; }).map(el => el.className || el.tagName));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, `no horizontal scrolling at ${width}px (${overflow.slice(0, 5)})`);
 
-    // The hero reads from the right: title and pillars on the right, the first pillar rightmost, the pillars' leading
-    // bar clipped off on the right, and the pillars lined up under the title's right edge.
-    const title = await box(page.locator('#hero-title'));
-    const wrap = await box(page.locator('.explorer-intro'));
-    // Where the words themselves sit, not the heading's box (which is the full width on a phone).
-    const words = await page.locator('#hero-title').evaluate(h1 => [...h1.childNodes].filter(node => node.nodeType === 3).map(node => { const range = document.createRange(); range.selectNodeContents(node); const r = range.getBoundingClientRect(); return { left: r.left, right: r.right }; }));
-    assert.equal(words.length, 2);
-    assert.ok(wrap.right - words[0].right < title.width * .08, `"Visit" ends at the right (${wrap.right - words[0].right}px short)`);
-    assert.ok(words[0].left > wrap.left + (wrap.right - wrap.left) / 3, '"Visit" sits on the right side');
-    const pillars = page.locator('.explorer-pillars li');
-    const first = await box(pillars.first()), last = await box(pillars.last());
-    if (first.top === last.top) assert.ok(first.left > last.left, 'the first pillar is rightmost');
-    else assert.ok(first.top < last.top, 'pillars wrap downwards');
-    const list = await page.locator('.explorer-pillars').evaluate(ul => { const r = ul.getBoundingClientRect(), bar = parseFloat(getComputedStyle(ul).getPropertyValue('--bar')) * parseFloat(getComputedStyle(ul).fontSize); return { clip: getComputedStyle(ul).clipPath, visibleRight: r.right - bar }; });
-    assert.match(list.clip, /^inset\(0px (\S+) 0px 0px\)$/, 'the leading bar is clipped on the right');
-    assert.ok(Math.abs(list.visibleRight - title.right) < title.width * .06, `the pillars line up under the title's right edge (${list.visibleRight} vs ${title.right})`);
-    // The brand title keeps its Latin order: "Visit" over "Galana", with the spark after Galana.
-    const spark = await box(page.locator('.hero-spark'));
-    assert.ok(spark.left > title.left + title.width / 2, 'the spark follows Galana');
+    // The hero reads from the right: its tags start under the title's right edge. The brand title keeps its Latin order.
+    const copy = await box(page.locator('.khero-copy'));
+    const visit = await box(page.locator('.khero-visit')), big = await box(page.locator('.khero-big'));
+    assert.ok(copy.right - visit.right < 12 && copy.right - big.right < 12, '"Visit Galana" ends at the right');
+    if (!phone) assert.ok(copy.left > width / 3, 'the hero text sits on the right side');
+    assert.ok((await box(page.locator('.khero .k-red'))).left < (await box(page.locator('.khero .k-green'))).left, '"Galana" is not reversed');
+    const tags = page.locator('.khero-tags li');
+    const first = await box(tags.first()), last = await box(tags.last());
+    assert.ok(copy.right - first.right < 4, 'the first tag is rightmost');
+    assert.ok(first.top === last.top ? first.left > last.left : first.top < last.top, 'the tags run right to left and wrap downwards');
 
-    // Cards: the text reads from the right, and the edge pattern starts at the right.
-    const info = page.locator('.destination-featured .destination-info');
-    assert.equal(await info.evaluate(el => getComputedStyle(el).direction), 'rtl');
-    const heading = await box(info.locator('h2')), infoBox = await box(info);
-    assert.ok(infoBox.right - heading.right < 60, 'the card heading sits at the right');
-    assert.match(await info.evaluate(el => getComputedStyle(el, '::after').backgroundPositionX), /^(right|100%)/, 'the edge pattern starts at the right');
-    if (!phone) { const photo = await box(page.locator('.destination-featured .photo-stack')); assert.ok(photo.left > infoBox.left, 'the photograph sits at the start (right) of the card'); }
-    // Logos and photographs are never mirrored.
-    assert.equal(await mirrored(page.locator('img, .brand-lockup, .destination-photo, .photo-stack, .explorer-hero')), 0, 'no logo or photograph is mirrored');
+    // Your day runs from the right; its trail is mirrored to follow.
+    const step = page.locator('[data-day-step]');
+    assert.ok((await box(step.first())).left > (await box(step.nth(1))).left, 'the first step of the day is rightmost');
+    assert.equal(await mirrored(page.locator('.day-trail')), 1);
+    // Logos, photographs and drawings are never mirrored.
+    assert.equal(await mirrored(page.locator('img, figure:not([data-ring-card]), .day-print svg, .map-svg, .pass')), 0, 'no logo, photograph or drawing is mirrored');
 
-    // The booking dialog reads from the right; its close button is on the left.
-    await page.locator('[data-book="galana"]').click();
-    const dialog = await box(page.locator('#booking-dialog'));
-    const close = await box(page.locator('.close-button'));
-    assert.ok(close.left - dialog.left < 80, 'the close button is at the left');
+    // The booking section reads from the right: the introduction first, then the form.
+    if (!phone) assert.ok((await box(page.locator('.book-intro'))).left > (await box(page.locator('.book-card'))).left, 'the introduction is at the start (right)');
     const label = await box(page.locator('label[for="full-name"]')), field = await box(page.locator('#full-name'));
     assert.ok(field.right - label.right < 2, 'labels start at the right of their field');
-    const select = await page.locator('#time-slot').evaluate(el => { const s = getComputedStyle(el); return { position: s.backgroundPositionX, start: s.paddingInlineStart, end: s.paddingInlineEnd }; });
-    assert.match(select.position, /^12px$|^left 12px|^0%/, 'the time select arrow sits on the left');
-    if (!phone) { const aside = await box(page.locator('.booking-aside')), main = await box(page.locator('.booking-main')); assert.ok(aside.left > main.left, 'the destination aside is at the start (right)'); }
+    const select = await page.locator('#time-slot').evaluate(el => getComputedStyle(el).backgroundPositionX);
+    assert.match(select, /^16px$|^left 16px/, 'the time select arrow sits on the left');
     await page.getByRole('button', { name: 'احجز زيارتي', exact: true }).click();
     assert.equal(await page.locator('#full-name-error').innerText(), 'يرجى إدخال اسمك الكامل.');
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, 'the open dialog does not scroll sideways');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, 'the form does not scroll sideways');
 
     // Arabic, Hindi and Chinese letters each come from a font that has them (never the Last Resort boxes), with no
-    // web font downloaded for them: only Manrope.
-    await page.evaluate(() => { for (const [lang, text] of [['hi', 'हिन्दी में बुकिंग'], ['zh', '预订您的参观']]) { const h2 = document.createElement('h2'); h2.lang = lang; h2.id = 'sample-' + lang; h2.textContent = text; document.querySelector('.discovery-heading').append(h2); } });
+    // web font downloaded for them: only Manrope and the handwriting of "Karibu!".
+    await page.evaluate(() => { for (const [lang, text] of [['hi', 'हिन्दी में बुकिंग'], ['zh', '预订您的参观']]) { const h2 = document.createElement('h2'); h2.lang = lang; h2.id = 'sample-' + lang; h2.textContent = text; document.querySelector('.getting-there-copy').append(h2); } });
     const cdp = await context.newCDPSession(page);
     await cdp.send('DOM.enable'); await cdp.send('CSS.enable');
     const { root } = await cdp.send('DOM.getDocument', { depth: -1 });
-    for (const selector of ['#booking-title', '.discovery-heading h2:first-of-type', '.explorer-pillars li', '#sample-hi', '#sample-zh']) {
+    for (const selector of ['#booking-title', '#day-title', '.khero-tags li', '#sample-hi', '#sample-zh']) {
       const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector });
       const { fonts: used } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
       assert.ok(used.length && used.every(font => !/last ?resort/i.test(font.familyName)), `${selector} renders in ${used.map(font => font.familyName)}`);
       assert.ok(used.some(font => font.familyName !== 'Manrope'), `${selector} letters come from a font with that script`);
     }
-    assert.deepEqual([...new Set(fonts)], ['/assets/manrope.ttf'], 'no extra font is downloaded');
+    assert.deepEqual([...new Set(fonts)].sort(), ['/assets/manrope.ttf', '/assets/shadows-into-light.woff2'], 'only the two Latin fonts are downloaded');
     // Joined (Arabic) and dense (Hindi, Chinese) letters are never squeezed by the Latin headings' tight tracking;
     // the Latin brand title keeps it.
-    for (const selector of ['.discovery-heading h2:first-of-type', '#booking-title', '#sample-hi', '#sample-zh']) assert.equal(await page.locator(selector).evaluate(el => getComputedStyle(el).letterSpacing), 'normal', selector);
+    for (const selector of ['#day-title', '#booking-title', '#sample-hi', '#sample-zh']) assert.equal(await page.locator(selector).evaluate(el => getComputedStyle(el).letterSpacing), 'normal', selector);
     assert.notEqual(await page.locator('#hero-title').evaluate(el => getComputedStyle(el).letterSpacing), 'normal');
     if (phone) await page.screenshot({ path: join(storage, 'phone.png') });
     await context.close();
@@ -115,7 +99,6 @@ try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.route('**/test-films/**', () => {});
   await page.goto(base + '/ar/?book=galana');
-  await page.keyboard.press('Escape');
   const menu = await box(page.locator('.language-menu summary'));
   assert.ok(menu.left < 100, `the language menu sits at the left (${menu.left})`);
   await page.goto(base + '/ar/privacy');
@@ -125,16 +108,16 @@ try {
   assert.equal(list, '20px', 'list bullets hang on the right');
   console.log('PASS the language menu and the privacy notice read right to left');
 
-  // Hindi and Chinese pages read left to right, in their own words, and fit a 320px phone: the hero pillars, the
-  // open booking dialog and the privacy notice never scroll sideways.
+  // Hindi and Chinese pages read left to right, in their own words, and fit a 320px phone: the hero tags, the
+  // booking form and the privacy notice never scroll sideways.
   await page.setViewportSize({ width: 320, height: 700 });
   for (const [language, pillar] of [['hi', 'मिट्टी की सेहत'], ['zh', '土壤健康']]) {
     await page.goto(`${base}/${language}/`);
     assert.equal(await page.locator('html').getAttribute('dir'), 'ltr');
-    assert.equal(await page.locator('.explorer-pillars li').first().textContent(), pillar);
+    assert.equal(await page.locator('.khero-tags li').first().innerText(), pillar);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, `/${language}/ does not scroll sideways`);
     await page.goto(`${base}/${language}/?book=galana`);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, `/${language}/ dialog does not scroll sideways`);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, `/${language}/ form does not scroll sideways`);
     await page.goto(`${base}/${language}/privacy`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320, `/${language}/privacy does not scroll sideways`);
   }

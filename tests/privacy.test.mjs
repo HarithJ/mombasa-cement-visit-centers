@@ -89,7 +89,7 @@ try {
   await page.locator('.footer-links a[href$="privacy"]').click();
   await page.waitForURL(base + '/fr/privacy');
   assert.match(await page.locator('html').getAttribute('lang'), /^fr$/);
-  console.log('PASS the homepage footer and booking dialog link to the notice in the page language');
+  console.log('PASS the homepage footer and booking form link to the notice in the page language');
 } finally {
   await browser?.close();
   server.kill();

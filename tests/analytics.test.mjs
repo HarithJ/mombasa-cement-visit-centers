@@ -62,7 +62,7 @@ try {
 
  await page.waitForFunction(()=>window.__umami);
  assert.equal(await page.evaluate(()=>window.__umami.config.distinctId),saved.id,'the same browser keeps its ID on the next page');
- await page.locator('.explorer-button').click();
+ await page.locator('.khero-link').click();
  await settle();
  assert.deepEqual(await event(page,'explore-click'),{place:'hero'});
  await page.locator('[data-book="galana"]').click();

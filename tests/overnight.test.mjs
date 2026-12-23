@@ -163,9 +163,6 @@ try {
     await page.locator('#full-name').fill('');
     await page.getByRole('button', { name: 'Book my visit', exact: true }).click();
     assert.equal(await page.locator('#full-name').getAttribute('aria-invalid'), 'true');
-    const closeBox = await page.locator('.close-button').boundingBox();
-    const shellBox = await page.locator('.dialog-shell').boundingBox();
-    assert.ok(closeBox.y + closeBox.height <= shellBox.y, 'close control never overlays scrolling form fields');
     await page.screenshot({ path: `test-results/overnight-${width}-validation.png`, animations: 'disabled' });
     await page.locator('#full-name').fill('Visual Overnight');
     await page.locator('#booking-title').scrollIntoViewIfNeeded();

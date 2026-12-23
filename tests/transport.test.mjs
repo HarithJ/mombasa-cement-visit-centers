@@ -46,7 +46,7 @@ try {
                 await checkbox.scrollIntoViewIfNeeded();
                 await page.locator('.checkbox-label').filter({has:checkbox}).screenshot({path:`test-results/transport-${route.replaceAll('/','') || 'standalone'}-mobile.png`});
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), 'No page overflow');
-                await page.locator('.close-button').click();
+                await page.goto(origin+route);
                 await page.locator('[data-book="galana"]').click();
                 assert.equal(await checkbox.isChecked(), false, 'A new form resets a previously retained request');
                 await checkbox.check();
