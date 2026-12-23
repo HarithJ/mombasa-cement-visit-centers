@@ -35,6 +35,24 @@ Only TCP 80/443 are publicly allowed. The VM has no service account. Secure Boot
 
 ## Domain and deployment
 
+### 2026-12-23 Kenyan flag homepage live
+
+Deployed `galana-only` commit `52292ce` as `/srv/visit-nyumba/releases/galana-only-52292ce`,
+replacing `galana-only-4b41b56` (kept for rollback: point `current` back at it and reload PHP-FPM).
+The homepage is the theme from apoorvchit-wq/visit-galana-kenya-theme; booking is now a form on the
+page. No migrations. Archive: `public`, `src`, `config`, `migrations`, `bin`, `lang` (207 files).
+Pre-deploy backup: `/var/backups/visit-nyumba/pre-deploy-52292ce-20261223T091412Z.sqlite`
+(integrity ok, 36 bookings).
+
+Checked before switching, on a private port with a throwaway database: all nine languages and every
+asset. Checked after: all nine languages 200 with the form, film and analytics; 37 assets 200;
+`?book=galana` opens at the form and browser validation works in English and Arabic; privacy and admin
+login; both workers ran successfully; bookings unchanged. No test booking was made.
+
+Since 2026-12-18 (logged on `galana-3d-kenyan-flag`), `jayram.org` redirects to `visitgalana.com`,
+`BOOKING_SITE_URL` is `https://visitgalana.com`, and `preview.visitgalana.com` is a separate preview
+with its own pool and database.
+
 ### 2026-12-10 second domain: visitgalana.com
 
 `visitgalana.com` (GoDaddy DNS, nameservers `ns27`/`ns28.domaincontrol.com`)
