@@ -17,7 +17,5 @@ ob_start(); require "$root/src/education-web.php"; $html = ob_get_clean();
 $ok(substr_count($html, 'data-county="') === 47, 'the page draws 47 counties');
 $ok(substr_count($html, 'class="lv lv-') === 3, 'three levels to choose from');
 $ok(!preg_match('/ style="|<style|<script>|onclick=/', $html), 'nothing inline that the security policy would block');
-exec(escapeshellarg(PHP_BINARY).' -r '.escapeshellarg("\$_SERVER['REQUEST_URI']='/education-new';\$_SERVER['REQUEST_METHOD']='GET';require '$root/src/education-web.php';"), $out); $new = implode("\n", $out);
-$ok(substr_count($new, 'data-county="') === 47 && str_contains($new, 'education-new.js') && !str_contains($new, 'data-y-spent'), 'the new version draws its own page without the numbers row');
-$ok(!preg_match('/ style="|<style|<script>|onclick=/', $new), 'nothing inline in the new version either');
+$ok(!str_contains($html, 'education-new'), 'nothing on the page uses the old education-new name');
 exit($fail ? 1 : 0);
