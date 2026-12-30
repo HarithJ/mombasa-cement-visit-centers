@@ -17,5 +17,8 @@ ob_start(); require "$root/src/education-web.php"; $html = ob_get_clean();
 $ok(substr_count($html, 'data-county="') === 47, 'the page draws 47 counties');
 $ok(substr_count($html, 'class="lv lv-') === 3, 'three levels to choose from');
 $ok(!preg_match('/ style="|<style|<script>|onclick=/', $html), 'nothing inline that the security policy would block');
+$ok(str_contains($html, 'education.js') && !str_contains($html, 'data-y-spent'), 'the page loads its own script, without the numbers row');
 $ok(!str_contains($html, 'education-new'), 'nothing on the page uses the old education-new name');
+exec(escapeshellarg(PHP_BINARY).' -r '.escapeshellarg("\$_SERVER['REQUEST_URI']='/education-new';\$_SERVER['REQUEST_METHOD']='GET';require '$root/src/education-web.php';"), $old);
+$ok(implode('', $old) === '', 'the old address draws nothing and only forwards');
 exit($fail ? 1 : 0);

@@ -11,4 +11,4 @@ Then run `python cash.py ../../public/assets/education-data.json`: it adds tea, 
 wheat, rice and others from the report's other county tables, and checks each against its printed total.
 
 Update once a year, when KNBS publishes a new National Agriculture Production Report.
-Farm costs and prices live in `COST` and `bagPrice` in `public/assets/education.js`.
+Farm costs and prices live in `CROPS` and `BAG` in `public/assets/education.js`.
