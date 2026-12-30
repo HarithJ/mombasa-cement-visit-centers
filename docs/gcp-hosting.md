@@ -35,6 +35,150 @@ Only TCP 80/443 are publicly allowed. The VM has no service account. Secure Boot
 
 ## Domain and deployment
 
+### 2026-12-23 Kenyan flag homepage live
+
+Deployed `galana-only` commit `52292ce` as `/srv/visit-nyumba/releases/galana-only-52292ce`,
+replacing `galana-only-4b41b56` (kept for rollback: point `current` back at it and reload PHP-FPM).
+The homepage is the theme from apoorvchit-wq/visit-galana-kenya-theme; booking is now a form on the
+page. No migrations. Archive: `public`, `src`, `config`, `migrations`, `bin`, `lang` (207 files).
+Pre-deploy backup: `/var/backups/visit-nyumba/pre-deploy-52292ce-20261223T091412Z.sqlite`
+(integrity ok, 36 bookings).
+
+Checked before switching, on a private port with a throwaway database: all nine languages and every
+asset. Checked after: all nine languages 200 with the form, film and analytics; 37 assets 200;
+`?book=galana` opens at the form and browser validation works in English and Arabic; privacy and admin
+login; both workers ran successfully; bookings unchanged. No test booking was made.
+
+Since 2026-12-18 (logged on `galana-3d-kenyan-flag`), `jayram.org` redirects to `visitgalana.com`,
+`BOOKING_SITE_URL` is `https://visitgalana.com`, and `preview.visitgalana.com` is a separate preview
+with its own pool and database.
+
+### 2026-12-10 second domain: visitgalana.com
+
+`visitgalana.com` (GoDaddy DNS, nameservers `ns27`/`ns28.domaincontrol.com`)
+now serves the same app as `jayram.org`. DNS: `@` and `stats` A records point to
+`34.35.66.16`; `www` is a CNAME to `@`. GoDaddy's default parking A records
+(`15.197.148.33`, `3.33.130.190`) had to be deleted; GoDaddy's anycast
+nameservers near Let's Encrypt kept serving the old zone for roughly three
+hours afterwards, so certificate issuance waited on that.
+
+Nginx: `/etc/nginx/sites-available/visitgalana.com` (copy in
+`ops/gcp/visitgalana.com.conf`). The app block is a copy of the `jayram.org`
+443 block with its own certificate, so **a change to `jayram.org`'s server block
+must be made in both files**. `www.visitgalana.com` redirects to the apex;
+`stats.visitgalana.com` proxies the Umami dashboard like `stats.jayram.org`.
+Let's Encrypt certificates `visitgalana.com` (apex + www) and
+`stats.visitgalana.com` renew with the existing Certbot timer.
+
+`BOOKING_SITE_URL` is still `https://jayram.org`, so canonical/hreflang tags
+and email links point to `jayram.org` whichever domain a visitor uses. Both
+domains report to the same Umami website.
+
+### 2026-12-03 visitor analytics release and analytics server
+
+Deployed `galana-only` commit `4b41b56` as
+`/srv/visit-nyumba/releases/galana-only-4b41b56`, replacing
+`galana-only-2129ebf`. Pre-deploy backup:
+`/var/backups/visit-nyumba/pre-deploy-4b41b56-20261203T110311Z.sqlite`
+(integrity ok). Migrations ran; PHP-FPM was reloaded. The pool file
+`/etc/php/8.3/fpm/pool.d/zz-visit-nyumba-analytics.conf` sets
+`UMAMI_WEBSITE_ID` (delete it, or empty it, and reload PHP-FPM to stop tracking).
+
+Analytics run on a separate VM, `visit-nyumba-analytics` (e2-medium,
+`africa-south1-a`, 10.20.0.3, no external IP, deletion protection, disk on the
+`visit-nyumba-daily` snapshot policy). It runs Umami v3.5.1, built from source
+in `/opt/umami/app` as the `umami` user (systemd unit `umami`, port 3000,
+memory capped at 1.5 GB), and PostgreSQL 16 bound to localhost. Secrets are in
+the root-only `/etc/umami/env`. `/usr/local/sbin/umami-backup` dumps the
+database nightly at 03:30 to `/var/backups/umami` (kept 14 days). Outbound
+traffic leaves through Cloud NAT `visit-nyumba-nat` on router
+`visit-nyumba-router`. Firewall: `visit-nyumba-analytics-from-web` lets the web
+VM reach port 3000; `visit-nyumba-analytics-iap-ssh` allows IAP on 22 and 3000.
+
+On the web VM, nginx serves `jayram.org/insights/script.js` and
+`/insights/api/send` from Umami (everything else under `/insights/` is 404),
+passing the visitor IP as `X-Real-IP` (`CLIENT_IP_HEADER=x-real-ip`). The
+dashboard is `https://stats.jayram.org` (`/etc/nginx/sites-available/stats.jayram.org`,
+Let's Encrypt certificate). A browser that signs in to the admin gets the
+`visit_staff` cookie and is no longer tracked. Umami drops headless-browser
+visits as bots, so automated checks must use a normal user agent.
+
+### 2026-12-02 site languages release
+
+Deployed `galana-only` commit `2129ebf` (the `site-languages` work, merged) as
+`/srv/visit-nyumba/releases/galana-only-2129ebf`, replacing
+`galana-only-3bb4e33` (kept for rollback). The archive now also includes
+`lang/` (the language catalogues); every future release archive MUST include
+it alongside `public`, `src`, `config`, `migrations` and `bin` (176 files).
+Database backed up first to
+`/var/backups/visit-nyumba/pre-deploy-2129ebf-20261202T194804Z.sqlite`
+(integrity `ok`, 32 bookings). Migration `023-booking-language.sql` was applied
+with `bin/migrate.php` as `www-data` before the switch; all 32 earlier bookings
+are `en`. PHP-FPM was reloaded. `BOOKING_SITE_URL` was already set in the pool,
+so `hreflang` and canonical addresses are absolute. Every catalogue but English
+is a machine draft awaiting native review. Checked live: `/`, `/fr/`, `/ar/`
+(`dir="rtl"`) and `/zh/privacy` load, `/fr` and `/en/` redirect, `/xx/` and
+`/fr/admin` are not found, `/admin` still redirects to sign-in, and `/ar/`
+suggests Arabic in the film prompt.
+
+### 2026-12-02 nine-language brand film release
+
+Deployed `galana-only` commit `3bb4e33` as
+`/srv/visit-nyumba/releases/galana-only-3bb4e33`, replacing
+`galana-only-e264bf4` (kept for rollback). Database backed up first to
+`/var/backups/visit-nyumba/pre-deploy-3bb4e33-20261202T122731Z.sqlite`
+(integrity `ok`, 32 bookings). No migrations changed. PHP-FPM was reloaded.
+The film now offers French, Spanish, German, Italian and Arabic as well (the
+new dubs were uploaded to the bucket first), and pages that open the booking
+dialog no longer show it. Checked live: all nine bucket URLs are listed and
+reachable, `/?book=galana` has no film, `/admin` still redirects, and the
+French dub played with sound.
+
+### 2026-12-02 brand film retry fix
+
+Deployed `galana-only` commit `e264bf4` as
+`/srv/visit-nyumba/releases/galana-only-e264bf4`, replacing
+`galana-only-64eb945` (kept for rollback). Database backed up first to
+`/var/backups/visit-nyumba/pre-deploy-e264bf4-20261202T071203Z.sqlite`
+(integrity `ok`, 32 bookings). No migrations changed. PHP-FPM was reloaded.
+A film retry no longer brings the language choices back. Checked live: the new
+script is served and `/admin` still redirects.
+
+### 2026-12-02 brand film retry release
+
+Deployed `galana-only` commit `64eb945` as
+`/srv/visit-nyumba/releases/galana-only-64eb945` (same archive layout and
+permissions as below), replacing `galana-only-d254c9e`, which remains for
+rollback. Database backed up first to
+`/var/backups/visit-nyumba/pre-deploy-64eb945-20261202T070226Z.sqlite`
+(integrity `ok`, 32 bookings). No migrations changed. PHP-FPM was reloaded.
+
+The release keeps the film's language choices up when the early download
+fails and retries failed or stalled loads from a fresh URL; failures are
+logged in the browser console as `[brand film] could not load`. Checked live:
+the new script is served and the Chinese dub played with sound.
+
+### 2026-12-02 dubbed brand film release
+
+Deployed `galana-only` commit `d254c9e` as
+`/srv/visit-nyumba/releases/galana-only-d254c9e` (git archive of `public`,
+`src`, `config`, `migrations` and `bin`; 160 files, root:www-data, 750/640),
+replacing `galana-only-c0de8cf`, which remains for rollback. Before switching,
+the database was backed up to
+`/var/backups/visit-nyumba/pre-deploy-d254c9e-20261202T064256Z.sqlite`
+(integrity `ok`, 32 bookings). No migrations changed. PHP-FPM was reloaded.
+
+The brand film is no longer on the server: its four dubs are served from the
+public Cloud Storage bucket `visit-galana-media` (this project, `africa-south1`,
+uniform access, `allUsers` object viewer), under `brand-video/`. See the README
+for `bin/upload-brand-video.php`.
+
+Post-deploy checks: homepage lists the four bucket film URLs, all local
+CSS/JavaScript assets and the poster return 200, the old
+`assets/video/brand-video.mp4` returns 404, `/admin` redirects to login, the
+Kiswahili dub played with sound from the bucket in a browser, and Nginx and
+PHP-FPM are active with no new error entries.
+
 ### 2026-10-23 homepage redesign release
 
 Deployed `homepage-redesign` commit `9348c32` as

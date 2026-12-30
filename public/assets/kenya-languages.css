@@ -1,0 +1,76 @@
+/* What the Kenyan flag theme (kenya.css) needs to work in every site language: the language menu in its header, room
+   for longer words, scripts other than Latin, and right to left (Arabic). Loaded last. */
+
+/* ---------- header: menu, logo in the middle, language at the inline end ---------- */
+.site-header-inner{justify-content:flex-end}
+.site-nav{margin-left:0;margin-inline-start:auto;gap:clamp(16px,2vw,30px);white-space:nowrap}
+.site-header .language-menu{position:relative;inset:auto;flex:none;padding:0}
+.site-header .language-menu summary{color:#fff;border-color:#ffffff66}
+.site-header .language-menu summary:focus-visible{outline-color:#fff}
+/* Five menu links in capitals need the width; below it the page is short enough to scroll, and booking stays. */
+@media(max-width:1240px){.site-nav a:not(.site-nav-cta){display:none}}
+/* The logo is centred in the bar; with the full menu showing it sits at the inline start, clear of the links. */
+@media(min-width:1241px){.site-header .khero-logo{left:auto;inset-inline-start:0;transform:none}}
+@media(max-width:760px){
+  .site-header-inner{width:calc(100% - 32px);gap:10px}
+  .site-header .khero-logo{left:auto;inset-inline-start:0;transform:none}
+  .site-nav .site-nav-cta{padding:10px 14px;font-size:11px;letter-spacing:.03em}
+}
+@media(max-width:480px){.site-nav{display:none}}
+
+/* ---------- longer words ---------- */
+.khero-tags li,.day-facts li{max-width:100%}
+.khero-actions{flex-wrap:wrap;gap:16px 28px}
+.section-title,.kfaq-title,.day-step h3{overflow-wrap:break-word}
+.day-label{white-space:normal}
+.kroute-tabs{max-width:100%}
+.kroute-tabs button{min-height:44px;height:auto;padding-block:8px;line-height:1.25}
+.pass-facts li{grid-template-columns:minmax(74px,88px) minmax(0,1fr)}
+.pass-key{overflow-wrap:anywhere}
+.kfaq-head{flex-wrap:wrap}
+.kfaq-sub{flex:1 1 200px}
+@media(max-width:560px){.kfaq-title{font-size:40px}.kfaq-head{flex-wrap:nowrap}.kfaq-sub strong{font-size:16px}.kfaq-sub{flex:1 1 0;min-width:0}}
+@media(max-width:360px){.kfaq-title{font-size:30px;gap:10px}.kfaq-title .kflag{width:32px}.kfaq-head{gap:12px;padding-inline:16px}.kfaq-sub strong{font-size:14px}}
+@media(max-width:400px){.kroute-tabs{flex-direction:column;border-radius:26px}.kroute-tabs button{width:100%}}
+
+/* SNEAK PEEK in other languages: one line of its own length, the eyes peeking over its middle. */
+.peek-local .ph-peek{margin-top:.75em;font-size:clamp(34px,8vw,118px);line-height:1.15;padding-inline:16px;overflow-wrap:anywhere}
+.ph-word{position:relative;display:inline-block}
+.peek-local .ph-eyes{left:0;right:0;bottom:86%}
+.peek-local .ph-peek:is(:lang(ar),:lang(hi),:lang(zh)){text-transform:none}
+
+/* ---------- scripts with joined or stacked letters: no outline through them, no tight lines ---------- */
+:is(:lang(ar),:lang(hi)) .ph-peek{background:none;color:#fff;-webkit-text-stroke:0;line-height:1.4}
+:is(:lang(ar),:lang(hi)) :is(.section-title,.kfaq-title){line-height:1.3}
+/* The handwriting font has Latin letters only: other scripts use the page font instead of a mismatched fallback. */
+:is(:lang(ar),:lang(hi),:lang(zh)) :is(.day-label,.day-note,.day-swipe,.ph-sub,.pass-note){font-family:var(--font);font-size:clamp(16px,1.4vw,21px);font-weight:700;line-height:1.4}
+
+/* ---------- right to left ---------- */
+[dir=rtl] .khero h1{align-items:flex-end}
+[dir=rtl] .khero-wash{background:linear-gradient(270deg,#0a0a0aa8 0%,#0a0a0a8f 30%,#0a0a0a59 46%,#0a0a0a14 60%,transparent 70%),linear-gradient(180deg,#0a0a0a73,transparent 18%),linear-gradient(0deg,#0a0a0a59,transparent 24%)}
+@media(max-width:900px){[dir=rtl] .khero-wash{background:linear-gradient(0deg,var(--k-black),transparent 32%)}}
+[dir=rtl] .khero-button:hover .icon,[dir=rtl] .book .submit-button:hover .icon{transform:translateX(-4px)}
+/* The photo ring and its viewer are pictures with left and right arrows, not text: they keep one direction. */
+[dir=rtl] :is(.ring-stage,.ring-nav,.ring-viewer){direction:ltr}
+[dir=rtl] .ring-card figcaption,[dir=rtl] .rv-frame figcaption span:first-child{direction:rtl}
+[dir=rtl] .peek .icon-arrow{scale:none}
+.day-trail{left:auto;inset-inline-start:0}
+[dir=rtl] .day-trail{transform:scaleX(-1)}
+[dir=rtl] .day-swipe{text-align:left}
+[dir=rtl] .day-note{transform:rotate(3deg)}
+[dir=rtl] .kroute-steps:before{left:auto;right:21px}
+[dir=rtl] .kroute-steps li{padding:12px 0 12px 14px}
+[dir=rtl] .kroute-steps li.is-on{transform:translateX(-6px)}
+/* The labels in the drawings are placed by hand, from the left. Phone numbers and addresses always read that way. */
+:is(.map-svg,.day-print-scene svg,.pass svg){direction:ltr}
+[dir=rtl] :is(.team,.visit-contacts) a{direction:ltr;unicode-bidi:isolate}
+/* The ticket is a printed object, drawn one way round; its words read in their own direction. */
+[dir=rtl] .pass{direction:ltr}
+[dir=rtl] :is(.pass-head,.pass-world,.pass-facts li){direction:rtl}
+[dir=rtl] :is(.pass-route small,.pf-cities b){direction:rtl}
+[dir=rtl] .book select{background-position:left 16px center;padding-right:16px;padding-left:40px}
+[dir=rtl] .book .required-note{text-align:right}
+[dir=rtl] .kfaq-plus{margin-left:0;margin-right:auto}
+[dir=rtl] .kfaq-box{border-left:0;border-right:6px solid var(--k-green)}
+[dir=rtl] .faq-answer p{padding-right:0;padding-left:50px}
+[dir=rtl] .book-karibu{transform-origin:100% 50%}

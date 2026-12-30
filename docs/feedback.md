@@ -1,6 +1,6 @@
 # Post-visit feedback
 
-Every new eligible booking contact is invited regardless of attendance. Invitations are due at 09:00 Africa/Nairobi the morning after a day visit, or the morning after departure for Galana overnight stays. Each booking receives one invitation, not one per attendee. Visitors can rate an attended visit or select “I didn’t attend.” Optional comments are limited to 2,000 characters each. Submitted responses cannot be edited or overwritten.
+Every confirmed booking contact with an email address is invited regardless of attendance; pending bookings get no invitation (it is created when the booking is confirmed). Invitations are due at 09:00 Africa/Nairobi the morning after a day visit, or the morning after departure for Galana overnight stays. Each booking receives one invitation, not one per attendee. Visitors can rate an attended visit or select “I didn’t attend.” Optional comments are limited to 2,000 characters each. Submitted responses cannot be edited or overwritten.
 
 ## Configuration
 
@@ -17,7 +17,7 @@ Run migrations before enabling the feature. Continue running the existing `send-
 
 ## Links and responses
 
-Combined application links use the originating version's feedback route; standalone versions use their local feedback route. Random 256-bit tokens are hashed for lookup. Their raw value necessarily exists in the private queued invitation payload. Keep that database and backups private, and redact feedback query strings in production access logs. Feedback pages send no-referrer, no-store, noindex and restrictive resource headers, and load no third-party assets.
+Combined application links use the originating version's feedback route; standalone versions use their local feedback route. The invitation is written in the booking language and links to the form under that language's address (`/fr/feedback?token=...` for a French booking; English stays `/feedback`). The form shows in the language of the address it is opened at, so an unprefixed link sent before languages existed opens in English. The access log records only the path (`$uri`), so tokens stay out of it under every prefix. Random 256-bit tokens are hashed for lookup. Their raw value necessarily exists in the private queued invitation payload. Keep that database and backups private, and redact feedback query strings in production access logs. Feedback pages send no-referrer, no-store, noindex and restrictive resource headers, and load no third-party assets.
 
 A GET does not consume the token, so email scanners cannot submit feedback. CSRF-protected POST validates and saves one response per booking. Invalid tokens show a generic unavailable page; revisiting a completed token shows acknowledgement without revealing answers. No token expiry or automated data deletion is imposed. There is no public response listing or staff dashboard in this release.
 

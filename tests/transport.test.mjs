@@ -1,3 +1,4 @@
+process.env.BRAND_INTRO_ENABLED='0'; // The brand film is covered by tests/brand-intro.test.mjs.
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {mkdtemp, mkdir, rm} from 'node:fs/promises';
@@ -7,8 +8,8 @@ import {spawn, execFileSync} from 'node:child_process';
 const {chromium} = await import(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
 const storage = await mkdtemp(join(tmpdir(), 'nyumba-transport-ui-'));
 const origin = 'http://127.0.0.1:8098';
-const hash = execFileSync('php', ['-r', "echo password_hash('test-password', PASSWORD_DEFAULT);"], {encoding:'utf8'}).trim();
-const server = spawn('php', ['-S','127.0.0.1:8098','-t','public'], {env:{...process.env,BOOKING_DB:join(storage,'bookings.sqlite'),BOOKING_SESSION_PATH:storage,BOOKING_EMAIL_ENABLED:'0',FEEDBACK_EMAIL_ENABLED:'0',ADMIN_USERNAME:'operator',ADMIN_PASSWORD_HASH:hash},stdio:'ignore'});
+execFileSync('php', ['tests/helpers/seed-user.php', join(storage,'bookings.sqlite'), 'Olive Operator', 'operator@example.test', 'admin', 'test-password']);
+const server = spawn('php', ['-S','127.0.0.1:8098','-t','public'], {env:{...process.env,BOOKING_DB:join(storage,'bookings.sqlite'),BOOKING_SESSION_PATH:storage,BOOKING_EMAIL_ENABLED:'0',FEEDBACK_EMAIL_ENABLED:'0'},stdio:'ignore'});
 let browser;
 try {
     let ready = false;
@@ -25,7 +26,7 @@ try {
         for (const [requested, stay, retain] of [[true,false,true],[false,false,false],[true,true,false]]) {
             await page.goto(origin+route);
             await page.locator('[data-book="galana"]').click();
-            const checkbox = page.getByRole('checkbox',{name:'I would like the company to arrange transport for my visit.',exact:true});
+            const checkbox = page.getByRole('checkbox',{name:'Arrange transport for my visit',exact:true});
             assert.equal(await checkbox.isChecked(),false);
             assert.match(await page.locator('#transport-hint').innerText(),/subject to availability/);
             if (requested) await checkbox.check();
@@ -45,7 +46,7 @@ try {
                 await checkbox.scrollIntoViewIfNeeded();
                 await page.locator('.checkbox-label').filter({has:checkbox}).screenshot({path:`test-results/transport-${route.replaceAll('/','') || 'standalone'}-mobile.png`});
                 assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), 'No page overflow');
-                await page.locator('.close-button').click();
+                await page.goto(origin+route);
                 await page.locator('[data-book="galana"]').click();
                 assert.equal(await checkbox.isChecked(), false, 'A new form resets a previously retained request');
                 await checkbox.check();
@@ -69,9 +70,9 @@ try {
     }
     const admin = await browser.newPage();
     await admin.goto(origin+'/admin');
-    await admin.locator('#admin-username').fill('operator');
+    await admin.locator('#admin-email').fill('operator@example.test');
     await admin.locator('#admin-password').fill('test-password');
-    await admin.locator('[type="submit"]').click();
+    await admin.getByRole('button', {name:'Sign in', exact:true}).click();
     await admin.locator('a[href^="/admin/bookings/1?"]').click();
     assert.match(await admin.locator('body').innerText(),/Transport\s+Requested \(subject to availability\)/);
     console.log('PASS transport displayed in protected admin details');

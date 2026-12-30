@@ -1,3 +1,4 @@
+process.env.BRAND_INTRO_ENABLED='0'; // The brand film is covered by tests/brand-intro.test.mjs.
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -25,11 +26,16 @@ try {
   const payload = await page.locator('form').evaluate(form => Object.fromEntries(new FormData(form)));
   await page.getByRole('button', { name: 'Book my visit', exact: true }).click({ timeout: 3000 });
   await page.locator('#confirmation-view').waitFor({ state: 'visible' });
-  assert.match(await page.locator('#confirmation-view').innerText(), /Visit registered/);
+  const confirmationText = await page.locator('#confirmation-view').innerText();
+  assert.match(confirmationText, /Request received\./);
+  assert.match(confirmationText, /We've sent your request to the Galana team\. They'll confirm by email and SMS, usually within a day\. Please don't travel until your visit is confirmed\./);
+  assert.match(await page.locator('.confirmation-preview').innerText(), /^Status: Awaiting confirmation$/);
+  assert.doesNotMatch(confirmationText, /Visit registered|capacity check/);
   assert.match(await page.locator('.reference-label strong').innerText(), /^NY-[A-F0-9]{24}$/);
+  assert.equal(records()[0].status, 'pending');
   assert.match(await page.locator('#confirmation-details').innerText(), /Galana Farm/);
   assert.match(await page.locator('#confirmation-details').innerText(), /4/);
-  console.log('PASS Galana Farm group day booking is saved and confirmed');
+  console.log('PASS Galana Farm group day booking is saved as a pending request');
   const reference = await page.locator('.reference-label strong').innerText();
   await page.reload();
   assert.equal(await page.locator('.reference-label strong').innerText(), reference);
@@ -60,8 +66,7 @@ try {
     ['fullName', '', 'full name'], ['phone', 'abc', 'phone number'],
     ['attendees', '0', 'whole number'], ['attendees', '1.5', 'whole number'],
     ['visitDate', '2000-01-01', 'future date'], ['visitDate', '2099-02-30', 'valid visit date'],
-    ['location', 'unknown', 'three destinations'], ['timeSlot', '08:00', 'time offered'],
-    ['location', 'feeding', 'not open for booking'], ['location', 'sahajanand', 'not open for booking'],
+    ['location', 'unknown', 'only be booked at Galana Farm'], ['timeSlot', '08:00', 'time offered'],
   ]) {
     await page.goto('http://127.0.0.1:8091/');
     await page.locator('[data-book="galana"]').click();
@@ -82,7 +87,7 @@ try {
     if (field !== 'fullName') assert.equal(await page.locator('#full-name').inputValue(), 'Retained Test');
     assert.equal(records().length, 2);
   }
-  console.log('PASS server rejects invalid fields, tampered destinations/slots and interest-only destinations without saving');
+  console.log('PASS server rejects invalid fields, and tampered destinations/slots without saving');
   for (const destination of ['galana']) {
     await page.goto('http://127.0.0.1:8091/'); await page.locator(`[data-book="${destination}"]`).click();
     assert.equal(await page.locator('#location').inputValue(), destination);
@@ -90,10 +95,16 @@ try {
     await page.locator('#visit-date').fill('2099-02-15'); await page.locator('#time-slot').selectOption('14:00');
     await page.getByRole('button', { name: 'Book my visit', exact: true }).click();
     await page.locator('#confirmation-view').waitFor({ state: 'visible' });
-    assert.match(await page.locator('#confirmation-view').innerText(), /Visit registered/);
+    assert.match(await page.locator('#confirmation-view').innerText(), /Request received\./);
   }
   assert.equal(records().length, 3);
   console.log('PASS Galana Farm day visits are saved through the preselected form');
+  // A booking link opens a fresh form: no error box until something is wrong.
+  await page.goto('http://127.0.0.1:8091/?book=galana');
+  await page.waitForFunction(() => document.activeElement?.id === 'full-name');
+  assert.ok(await page.locator('#book').evaluate(el => { const r = el.getBoundingClientRect(); return r.top < innerHeight / 2 && r.bottom > 0; }), 'the link lands on the form');
+  assert.equal(await page.locator('#error-summary').isVisible(), false);
+  console.log('PASS a ?book= link lands on the form without an empty error box');
   await page.goto('http://127.0.0.1:8091/'); await page.locator('[data-book="galana"]').click();
   const escapedName = '<img src=x onerror="window.injected=true">';
   await page.locator('#full-name').fill(escapedName); await page.locator('#phone').fill('0712 345 678'); await page.locator('#email').fill('visitor@example.com');
@@ -131,9 +142,9 @@ try {
   console.log('PASS failed storage never confirms, retains details, and permits a successful retry');
   for (let i = 0; i < 2; i++) execFileSync('php', ['bin/migrate.php'], { env: { ...process.env, BOOKING_DB: join(storage, 'bookings.sqlite') } });
   assert.equal(records().length, 5);
-  assert.ok(records().every(record => record.status === 'automatically_confirmed' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(record.created_at)));
+  assert.ok(records().every(record => record.status === 'pending' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(record.created_at)));
   const config = join(storage, 'schedule.php');
-  await writeFile(config, "<?php return ['feeding'=>['name'=>'Kibarani Feeding center','slots'=>['11:30']],'sahajanand'=>['name'=>'Sahajanand Special School','slots'=>['09:00']],'galana'=>['name'=>'Galana Farm','slots'=>['14:00']]];");
+  await writeFile(config, "<?php return ['galana'=>['name'=>'Galana Farm','slots'=>['14:00']]];");
   await stop(); server = launchServer(join(storage, 'bookings.sqlite'), config); await ready();
   await page.reload();
   assert.match(await page.locator('#confirmation-details').innerText(), /11:00/);
@@ -165,49 +176,49 @@ try {
   assert.deepEqual(runtimeErrors, []);
   console.log('PASS responsive day forms, validation, confirmation and repeated clicks at four viewport sizes');
   await page.goto('http://127.0.0.1:8091/');
-  await page.locator('[data-book="sahajanand"]').focus(); await page.keyboard.press('Enter');
-  assert.equal(await page.locator('#full-name').evaluate(el => el === document.activeElement), true);
+  // Every booking link leads to the one form on the page, and every menu link to a section that exists.
+  assert.equal(await page.locator('[data-book="galana"]').count(), 1);
+  for (const id of ['photos', 'day', 'getting-there', 'questions', 'book']) { assert.equal(await page.locator(`.site-nav a[href="#${id}"]`).count(), 1, `the menu links to #${id}`); assert.equal(await page.locator(`section#${id}`).count(), 1, `#${id} exists`); }
+  await page.locator('[data-book="galana"]').focus(); await page.keyboard.press('Enter');
+  await page.waitForFunction(() => location.hash === '#book' && document.querySelector('#book').getBoundingClientRect().top < innerHeight);
   assert.equal(await page.locator('#location').getAttribute('type'), 'hidden');
-  await page.keyboard.press('Escape');
-  assert.equal(await page.locator('[data-book="sahajanand"]').evaluate(el => el === document.activeElement), true);
-  await page.locator('#booking-dialog').waitFor({state:'hidden'});
-  await page.locator('[data-book="galana"]').click();
   assert.equal(await page.locator('#location').inputValue(), 'galana');
   assert.match(await page.locator('#time-slot').innerText(), /4:00 pm/);
-  await page.locator('.close-button').focus(); await page.keyboard.press('Tab');
-  assert.equal(await page.evaluate(() => document.activeElement.closest('dialog')?.id), 'booking-dialog');
-  await page.keyboard.press('Escape');
-  assert.equal(await page.locator('[data-book="galana"]').evaluate(el => el === document.activeElement), true);
-  await page.locator('[data-destination="sahajanand"] .photo-toggle').click();
-  await page.waitForFunction(()=>document.querySelector('#gallery-image').getAttribute('src')?.endsWith('/01-entrance.webp'));
-  assert.equal(await page.locator('#gallery-next').isVisible(), false);
-  await page.locator('#gallery-close').click();
-  for (const id of ['galana', 'feeding']) {
-    await page.locator(`[data-destination="${id}"] .photo-toggle`).click();
-    await page.locator('#photo-lightbox').waitFor({state:'visible'});
-    await page.locator('#gallery-thumbnails button').first().click();
-    await page.waitForFunction(()=>document.querySelector('#gallery-count').textContent.includes('01 /'));
-    await page.locator('#gallery-next').click();
-    await page.waitForFunction(()=>document.querySelector('#gallery-count').textContent.includes('02 /'));
-    await page.locator('#gallery-close').click();
-  }
-  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload();
-  const stillPhoto = page.locator('[data-destination="galana"] .destination-photo');
-  await stillPhoto.hover(); await page.waitForTimeout(2700);
-  assert.equal(await stillPhoto.getAttribute('data-active-layer'), '0');
+  assert.equal(await page.locator('#booking-dialog').count(), 0, 'no booking pop-up any more');
+  // "Book another visit" brings back an empty form, here on the page.
+  await page.locator('#full-name').fill('Again Visitor'); await page.locator('#phone').fill('0712345678');
+  await page.locator('#visit-date').fill('2099-04-02'); await page.locator('#time-slot').selectOption('11:00');
+  await page.getByRole('button', { name: 'Book my visit', exact: true }).click();
+  await page.locator('#confirmation-view').waitFor({ state: 'visible' });
+  await page.locator('.confirmation-close').click();
+  await page.locator('#form-view').waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#confirmation-view').isVisible(), false);
+  assert.equal(await page.locator('#full-name').inputValue(), '');
+  assert.equal(await page.locator('#full-name').evaluate(el => el === document.activeElement), true);
+  assert.equal(await page.locator('#location').inputValue(), 'galana');
+  assert.match(page.url(), /\/#book$/);
+  // With reduced motion nothing waits for an animation: every step of the day and the whole map are simply there.
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.goto('http://127.0.0.1:8091/');
+  assert.equal(await page.locator('[data-day-step]').count(), 5);
+  assert.equal(await page.locator('[data-day-step]:not(.is-on)').count(), 0);
+  assert.equal(await page.locator('[data-map].is-drawn').count(), 1);
+  // Real touch: a photo from the ring, the viewer's controls and the booking link.
   const touchContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   const touchPage = await touchContext.newPage(); await touchPage.goto('http://127.0.0.1:8091/');
-  const toggle = touchPage.locator('[data-destination="galana"] .photo-toggle');
-  await toggle.tap();
-  await touchPage.locator('#gallery-next').tap();
-  await touchPage.waitForFunction(()=>document.querySelector('#gallery-count').textContent.includes('02 /'));
-  await touchPage.locator('#gallery-close').tap();
-  const box = await toggle.boundingBox(); assert.ok(box.width >= 44 && box.height >= 44);
-  await touchPage.locator('[data-book="galana"]').tap();
+  await touchPage.locator('[data-ring-stage]').scrollIntoViewIfNeeded();
+  await touchPage.locator('[data-ring-card]').first().tap();
+  await touchPage.locator('[data-ring-viewer][open]').waitFor();
+  for (const control of ['.rv-prev', '.rv-next', '.ring-close']) { const box = await touchPage.locator(control).boundingBox(); assert.ok(box.width >= 44 && box.height >= 44, `${control} is big enough to tap`); }
+  await touchPage.locator('.rv-next').tap();
+  assert.match(await touchPage.locator('[data-ring-viewer-count]').innerText(), /^2 \//);
+  await touchPage.locator('.ring-close').tap();
+  await touchPage.locator('[data-ring-viewer]').waitFor({ state: 'hidden' });
+  await touchPage.evaluate(() => scrollTo(0, 0)); await touchPage.locator('[data-book="galana"]').tap();
+  await touchPage.waitForFunction(() => location.hash === '#book');
   assert.equal(await touchPage.locator('#location').inputValue(), 'galana');
   await touchContext.close();
   assert.deepEqual(runtimeErrors, []);
-  console.log('PASS keyboard focus, destination-specific slots, galleries, reduced motion and real touch controls');
+  console.log('PASS menu and booking links, booking again, reduced motion and real touch controls');
 } finally {
   await browser?.close(); await stop();
   await rm(storage, { recursive: true, force: true });

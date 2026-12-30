@@ -11,14 +11,16 @@ if (form) {
   const summary = document.querySelector('.error-summary');
   summary?.focus();
   if (document.body.hasAttribute('data-feedback-preview')) {
+    // The preview's messages are the server's, in the page's language, from the #site-text blob.
+    const text = JSON.parse(document.querySelector('#site-text').textContent).text;
     form.addEventListener('submit', event => {
       event.preventDefault();
       document.querySelectorAll('.field-error').forEach(node => node.textContent = '');
       const errors = [];
       const error = (name, message) => { document.querySelector(`#${name}-error`).textContent = message; errors.push(name); };
-      if (!form.elements.attendance.value) error('attendance', 'Please tell us whether you attended.');
-      if (form.elements.attendance.value === 'attended' && !form.elements.rating.value) error('rating', 'Choose a rating from 1 to 5.');
-      for (const name of ['enjoyment', 'improvement', 'comments']) if ([...form.elements[name].value].length > 2000) error(name, 'Use up to 2,000 characters.');
+      if (!form.elements.attendance.value) error('attendance', text['feedback.error.attendance']);
+      if (form.elements.attendance.value === 'attended' && !form.elements.rating.value) error('rating', text['feedback.error.rating']);
+      for (const name of ['enjoyment', 'improvement', 'comments']) if ([...form.elements[name].value].length > 2000) error(name, text['feedback.error.length']);
       if (errors.length) { const field = form.elements[errors[0]]; (field[0] || field).focus(); return; }
       document.querySelector('#feedback-form-view').hidden = true;
       const done = document.querySelector('#feedback-preview-done'); done.hidden = false; done.focus();
