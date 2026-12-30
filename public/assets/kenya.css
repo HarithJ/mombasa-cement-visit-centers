@@ -530,3 +530,14 @@ html.is-scrolled-page .site-header .khero-logo{top:6px}
 .rig-flag-logo{pointer-events:none}
 .rig-pole{stroke-width:2.6}
 .rig-flag{stroke-width:2.2}
+
+/* on narrower laptops and tablets the centred logo would sit on the menu, so it moves to the left */
+@media(min-width:621px) and (max-width:1240px){.site-header .khero-logo{left:0;transform:none}}
+
+/* Education sits between FAQs and Plan a visit. On phones, where the other links are hidden, it stays on the left, clear of the centred logo */
+@media(max-width:760px){.site-nav a.site-nav-edu{display:block;position:absolute;left:20px;top:50%;transform:translateY(-50%)}}
+@media(min-width:621px) and (max-width:760px){.site-nav a.site-nav-edu{left:100px}}
+/* small laptops: keep "Sneak peek" clear of the centred logo */
+@media(min-width:761px) and (max-width:900px),(min-width:1241px) and (max-width:1660px){.site-nav{gap:15px}.site-nav a+a{margin-left:0}}
+@media(min-width:1661px){.site-nav{gap:24px}.site-nav a+a{margin-left:0}}
+@media(min-width:1241px) and (max-width:1400px){.site-nav{gap:14px}.site-nav a{font-size:12px;letter-spacing:.03em}.site-nav .site-nav-cta{padding:11px 14px}}

@@ -14,6 +14,8 @@ $uiVersion = 'v3';
 if ($sitePath === '/feedback') { require __DIR__.'/../src/feedback-web.php'; exit; }
 if ($siteLanguage === 'en' && $sitePath === '/decide') { require __DIR__.'/../src/decide-web.php'; exit; }
 if ($sitePath === '/privacy') { require __DIR__.'/../src/privacy-web.php'; exit; }
+// The Education page is English only, so it takes no prefix and is linked only from the English homepage.
+if ($siteLanguage === 'en' && preg_match('#^/education(?:s|-new)?/?$#', $sitePath)) { require __DIR__.'/../src/education-web.php'; exit; }
 require __DIR__.'/../src/web.php';
 // Asset and photo URLs are absolute, so they still resolve on a prefixed page such as /fr/.
 // Stylesheets and scripts carry a hash of their contents, so browsers fetch a fresh copy after each deploy
@@ -151,7 +153,7 @@ $visitTeam = (require __DIR__.'/../config/contacts.php')['galana']['people'];
 <header class="site-header" data-site-header>
     <div class="site-header-inner">
         <a class="khero-logo" href="#top" aria-label="<?= t('nav.home') ?>"><img class="group-logo" src="/assets/nyumba-group.svg" alt="Nyumba Group" width="46" height="80"></a>
-        <nav class="site-nav" aria-label="<?= t('nav.label') ?>"><a href="#photos"><?= t('nav.photos') ?></a><a href="#day"><?= t('nav.day') ?></a><a href="#getting-there"><?= t('nav.getting_there') ?></a><a href="#questions"><?= t('nav.questions') ?></a><a class="site-nav-cta" href="#book"><?= t('nav.book') ?></a></nav>
+        <nav class="site-nav" aria-label="<?= t('nav.label') ?>"><a href="#photos"><?= t('nav.photos') ?></a><a href="#day"><?= t('nav.day') ?></a><a href="#getting-there"><?= t('nav.getting_there') ?></a><a href="#questions"><?= t('nav.questions') ?></a><?php if ($siteLanguage === 'en'): ?><a class="site-nav-edu" href="/education-new">Education</a><?php endif ?><a class="site-nav-cta" href="#book"><?= t('nav.book') ?></a></nav>
 <?php require __DIR__.'/../src/views/language-menu.php'; ?>
     </div>
 </header>
@@ -421,7 +423,7 @@ $visitTeam = (require __DIR__.'/../config/contacts.php')['galana']['people'];
     </section>
 </main>
 <footer class="footer wrap">
-    <div class="footer-top"><div class="footer-brand"><img src="/assets/nyumba-group.svg" alt="Nyumba Group" width="60" height="82"><div><strong>Visit Galana</strong><span><?= t('footer.tagline') ?></span></div></div><div class="footer-links"><a href="#book"><?= t('nav.book') ?></a><a href="<?= e(siteLink('/privacy')) ?>"><?= t('footer.privacy') ?></a></div></div>
+    <div class="footer-top"><div class="footer-brand"><img src="/assets/nyumba-group.svg" alt="Nyumba Group" width="60" height="82"><div><strong>Visit Galana</strong><span><?= t('footer.tagline') ?></span></div></div><div class="footer-links"><?php if ($siteLanguage === 'en'): ?><a href="/education-new">Education</a><?php endif ?><a href="#book"><?= t('nav.book') ?></a><a href="<?= e(siteLink('/privacy')) ?>"><?= t('footer.privacy') ?></a></div></div>
     <div class="footer-bottom"><span>© <?= date('Y') ?> Nyumba Group</span><span><?= t('footer.product') ?></span></div>
 </footer>
 </body>
