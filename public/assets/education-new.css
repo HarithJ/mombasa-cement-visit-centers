@@ -253,3 +253,8 @@ html.has-jump{scroll-padding-top:128px}
 .cost .plan{margin-top:30px}.plan h3 small{margin-left:8px;font-size:14px;font-weight:500;color:#ffffffb3}
 @media(max-width:1180px){.crop-grid,.year .crop-grid,.crop-row{grid-template-columns:repeat(10,minmax(0,1fr))}}
 @media(max-width:760px){.crop-grid,.year .crop-grid,.crop-row{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.crop-grid b,.crop-row b,.year .crop-grid b{font-size:11px;letter-spacing:-.045em}.crop-grid .ci,.crop-row .ci{width:32px;height:32px}.plan h3 small{display:block;margin:4px 0 0}}
+/* the same header as the homepage: centred logo, full menu */
+.edu .site-header .khero-logo{top:7px}.edu .site-header .khero-logo img{width:32px}
+@media(min-width:761px){.edu .site-nav a[href^="/#"],.edu .site-nav a[aria-current]{display:inline-flex}}
+@media(max-width:760px){.edu .site-nav a.site-nav-edu[aria-current]{display:block}}
+@media(max-width:760px){.cp-head .cp-k{padding-right:112px}}

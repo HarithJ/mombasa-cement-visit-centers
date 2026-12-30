@@ -28,8 +28,8 @@ $for = fn(string ...$l): string => 'data-for="'.implode(' ', $l).'"';
 <a class="skip-link" href="#level">Skip to the levels</a>
 <header class="site-header" data-site-header>
     <div class="site-header-inner">
-        <a class="edu-home" href="/"><img src="/assets/nyumba-group.svg" alt="" width="26" height="44"><span>Visit Galana</span></a>
-        <nav class="site-nav" aria-label="Primary"><a href="/#photos">Sneak peek</a><a href="/#day">Your day</a><a href="/education-new" aria-current="page">Education</a><a class="site-nav-cta" href="/#book">Plan a visit</a></nav>
+        <a class="khero-logo" href="/" aria-label="Nyumba Group, go to the homepage"><img src="/assets/nyumba-group.svg" alt="Nyumba Group" width="46" height="80"></a>
+        <nav class="site-nav" aria-label="Primary"><a href="/#photos">Sneak peek</a><a href="/#day">Your day</a><a href="/#getting-there">Getting there</a><a href="/#questions">FAQs</a><a class="site-nav-edu" href="/education-new" aria-current="page">Education</a><a class="site-nav-cta" href="/#book">Plan a visit</a></nav>
     </div>
     <nav class="jump" aria-label="On this page" data-jump hidden><div><?php foreach (['map' => 'My county', 'compare' => 'Compare', 'year' => 'Farm year', 'cost' => 'Costs', 'soil' => 'Soil', 'care' => 'Stay safe', 'cold' => 'Cold rooms'] as $id => $label): ?><a href="#<?= $id ?>"><?= $label ?></a><?php endforeach ?></div></nav>
 </header>
