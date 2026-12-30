@@ -12,12 +12,12 @@ $ok(!$bad, 'every county has rain, heat, soil, crops, markets and a cold-room si
 $guides = file_get_contents("$root/public/assets/education-guides.js"); $missing = [];
 foreach ($d['counties'] as $c) foreach (array_merge($c['best'], $c['alt'], $c['irr'], array_keys($c['fit'])) as $k) if (!str_contains($guides, "\n  $k: [")) $missing[$k] = 1;
 $ok(!$missing, 'every suggested crop has a how-to-grow guide '.implode(',', array_keys($missing)));
-$_SERVER['REQUEST_URI'] = '/education'; $_SERVER['REQUEST_METHOD'] = 'GET';
+$_SERVER['REQUEST_URI'] = '/education-new'; $_SERVER['REQUEST_METHOD'] = 'GET';
 ob_start(); require "$root/src/education-web.php"; $html = ob_get_clean();
 $ok(substr_count($html, 'data-county="') === 47, 'the page draws 47 counties');
 $ok(substr_count($html, 'class="lv lv-') === 3, 'three levels to choose from');
+$ok(str_contains($html, 'education-new.js') && !str_contains($html, 'data-y-spent'), 'the page loads its own script, without the numbers row');
 $ok(!preg_match('/ style="|<style|<script>|onclick=/', $html), 'nothing inline that the security policy would block');
-exec(escapeshellarg(PHP_BINARY).' -r '.escapeshellarg("\$_SERVER['REQUEST_URI']='/education-new';\$_SERVER['REQUEST_METHOD']='GET';require '$root/src/education-web.php';"), $out); $new = implode("\n", $out);
-$ok(substr_count($new, 'data-county="') === 47 && str_contains($new, 'education-new.js') && !str_contains($new, 'data-y-spent'), 'the new version draws its own page without the numbers row');
-$ok(!preg_match('/ style="|<style|<script>|onclick=/', $new), 'nothing inline in the new version either');
+exec(escapeshellarg(PHP_BINARY).' -r '.escapeshellarg("\$_SERVER['REQUEST_URI']='/education';\$_SERVER['REQUEST_METHOD']='GET';require '$root/src/education-web.php';"), $old);
+$ok(implode('', $old) === '' && !file_exists("$root/src/views/education.php") && !file_exists("$root/public/assets/education.js"), 'the first version is gone and its address only forwards');
 exit($fail ? 1 : 0);
