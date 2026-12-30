@@ -18,7 +18,7 @@ $for = fn(string ...$l): string => 'data-for="'.implode(' ', $l).'"';
     <meta name="description" content="Pick your level, pick your county, and see what to grow, when to plant, how to care for the soil and what it costs.">
     <meta name="theme-color" content="#0a0a0a">
     <link rel="icon" href="/assets/nyumba-group.svg" type="image/svg+xml">
-    <?php foreach (['style.css', 'hero.css', 'sections.css', 'kenya.css', 'education.css', 'education-new.css'] as $css): ?><link rel="stylesheet" href="<?= $v($css) ?>">
+    <?php foreach (['style.css', 'sections.css', 'kenya.css', 'education.css', 'education-new.css'] as $css): ?><link rel="stylesheet" href="<?= $v($css) ?>">
     <?php endforeach ?>
     <script src="<?= $v('education-guides.js') ?>" defer></script>
     <script src="<?= $v('education-art.js') ?>" defer></script>

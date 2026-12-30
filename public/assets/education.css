@@ -1,5 +1,5 @@
 /* Visit Galana / Education. Follows the Kenyan flag theme in kenya.css: black, red, green and warm cream. */
-@font-face{font-family:Manrope;src:url(manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
+@font-face{font-family:Manrope;src:url(manrope.ttf) format('truetype');font-weight:200 800;font-display:swap}
 .edu{background:var(--k-cream);color:var(--k-black)}
 .edu button,.edu input,.edu select{font:inherit}
 .edu button{cursor:pointer}

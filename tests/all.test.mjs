@@ -29,6 +29,7 @@ const checks = [
  ['php','tests/feedback-worker.test.php'],
  ['php','tests/feedback-migration.test.php'],
  ['php','tests/galana-only.test.php'],
+ ['php','tests/education.test.php'],
  ['php','tests/users.test.php'],
  [process.execPath,'tests/users.test.mjs'],
  ['php','tests/sign-in.test.php'],
