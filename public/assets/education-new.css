@@ -1,4 +1,4 @@
-/* The new version of the Education page: loaded after education.css */
+/* The Education page: loaded after education.css, which holds its base styles */
 .sub{margin:56px 0 18px;font-size:clamp(24px,2.4vw,34px);font-weight:800;letter-spacing:-.045em}
 .ci{width:44px;height:44px;flex:none}.sc{display:block;width:100%;height:auto;border-radius:4px}
 .art-t{font:800 11px Manrope,sans-serif;text-anchor:middle;fill:#0a0a0a}
